@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Never deploy while a migration (here or in migrate-database.yml) is still running.
+concurrency:
+  group: production-database
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -28,10 +33,19 @@ jobs:
       - name: Predeploy checks
         run: pnpm run predeploy:check
 
-      - name: Require Cloudflare and Clerk build secrets
+      - name: Require deploy secrets
         run: |
           test -n "${{ secrets.CLOUDFLARE_API_TOKEN }}" || (echo "Missing CLOUDFLARE_API_TOKEN repository secret" && exit 1)
           test -n "${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}" || (echo "Missing VITE_CLERK_PUBLISHABLE_KEY repository secret" && exit 1)
+          test -n "${{ secrets.DATABASE_URL }}" || (echo "Missing DATABASE_URL repository secret (production Neon connection string)" && exit 1)
+
+      # Before the deploy, so new code never goes live without its tables. Drizzle records applied
+      # migrations, so this does nothing when there's no new one. Migrations must be additive
+      # (see DEPLOY.md): the old code keeps serving for a minute against the new schema.
+      - name: Migrate database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm db:migrate
 
       - name: Build & deploy
         env:

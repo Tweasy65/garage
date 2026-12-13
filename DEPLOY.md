@@ -53,9 +53,9 @@ The Worker is routed at `garage.bartonhome.dev` via `wrangler.jsonc`.
 
 Run `pnpm run predeploy:check` locally (TypeScript, wrangler route, migrations when `DATABASE_URL` is set). Before the first successful production auth deploy:
 
-1. GitHub repo secrets: `CLOUDFLARE_API_TOKEN`, `VITE_CLERK_PUBLISHABLE_KEY` (`pk_live_…`; optional `CLOUDFLARE_ACCOUNT_ID`).
+1. GitHub repo secrets: `CLOUDFLARE_API_TOKEN`, `VITE_CLERK_PUBLISHABLE_KEY` (`pk_live_…`; optional `CLOUDFLARE_ACCOUNT_ID`), and `DATABASE_URL` (production Neon, for migrations).
 2. Worker secrets on the `garage` Worker: `DATABASE_URL`, `CLERK_SECRET_KEY` (`sk_live_…`).
-3. Neon: `pnpm db:migrate` against production (includes vehicle assets and project-item migrations).
+3. Neon: migrations run in CI before each deploy (see Migrations below). Run `pnpm db:migrate` by hand only for a brand-new database.
 4. Clerk: DNS-only CNAMEs above, `https://garage.bartonhome.dev` allowed, production Google OAuth if you use Google sign-in.
 
 ## CI
@@ -65,4 +65,22 @@ GitHub Actions deploys on push to `main` when these secrets are set:
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID` (optional)
 - `VITE_CLERK_PUBLISHABLE_KEY` (production publishable key)
-- `DATABASE_URL` and `CLERK_SECRET_KEY` as Worker secrets in the Cloudflare dashboard (not GitHub secrets unless you wire them in)
+- `DATABASE_URL` (production Neon connection string; the deploy migrates with it). Set it with
+  `gh secret set DATABASE_URL --repo Tweasy65/garage`, which prompts for the value.
+- `DATABASE_URL` and `CLERK_SECRET_KEY` also as Worker secrets in the Cloudflare dashboard, for the
+  running app. Cloudflare never shows a Worker secret again, so the GitHub copy is set separately.
+
+## Migrations
+
+- **When they run:** every deploy runs `pnpm db:migrate` before `wrangler deploy`. Drizzle records
+  applied migrations in `__drizzle_migrations`, so deploys without a new migration change nothing. A
+  failed migration stops the deploy.
+- **Running one by hand:** Actions → **Migrate database** → Run workflow (main only) applies pending
+  migrations without deploying, for example to re-run one that failed.
+- **Additive only:** the migration lands about a minute before the new code, so the code that's still
+  live must keep working against the new schema.
+  - Add tables and columns, nullable or with defaults.
+  - Rename or drop in two releases: first stop using the old column, then drop it in a later
+    migration.
+- **New migrations:** `pnpm db:generate` after changing `src/db/schema.ts`, or a hand-written
+  `drizzle/NNNN_name.sql` plus its `drizzle/meta/_journal.json` entry.
