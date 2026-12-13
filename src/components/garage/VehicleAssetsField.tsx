@@ -234,14 +234,14 @@ export default function VehicleAssetsField({
                   <img src={asset.src} alt="" className="h-28 w-full object-cover" />
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-black/70 px-2 py-1.5">
                     {isCover ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-garage-text">
-                        <Star className="size-3 fill-garage-accent text-garage-accent" />
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-garage-text">
+                        <Star className="size-3 fill-favorite text-favorite" />
                         Cover
                       </span>
                     ) : (
                       <button
                         type="button"
-                        className="text-[10px] font-semibold uppercase tracking-wider text-garage-muted hover:text-garage-text"
+                        className="text-xs font-semibold uppercase tracking-wider text-garage-muted hover:text-garage-text"
                         onClick={() => emit(assets, asset.src)}
                       >
                         Set as cover

@@ -4,17 +4,17 @@ import { signInUrl, usesAuthHub } from '@/lib/authHub'
 
 const clerkAppearance = {
   variables: {
-    colorBackground: '#1a1a1a',
-    colorInputBackground: '#242424',
-    colorInputText: '#f2f2f2',
-    colorText: '#f2f2f2',
-    colorTextSecondary: '#8a8a8a',
-    colorNeutral: '#3a3a3a',
-    colorPrimary: '#f2f2f2',
-    borderRadius: '0.25rem',
+    colorBackground: '#15171a',
+    colorInputBackground: '#1d2024',
+    colorInputText: '#f1f3f5',
+    colorText: '#f1f3f5',
+    colorTextSecondary: '#8f959e',
+    colorNeutral: '#32363c',
+    colorPrimary: '#4d8dff',
+    borderRadius: '0.5rem',
   },
   elements: {
-    avatarBox: 'size-9',
+    avatarBox: 'size-8',
     userButtonPopoverCard: 'bg-garage-panel border border-garage-border',
   },
 }
@@ -22,7 +22,7 @@ const clerkAppearance = {
 export default function HeaderUser() {
   const { isLoaded, userId } = useAuth()
   if (!isLoaded) {
-    return <div className="size-9 rounded-sm border border-garage-border bg-garage-panel-2" />
+    return <div className="size-8 rounded-full border border-line bg-raised" />
   }
   if (userId) {
     return <UserButton appearance={clerkAppearance} />

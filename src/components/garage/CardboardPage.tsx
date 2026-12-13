@@ -1,4 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router'
+import { ChevronRight, Printer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import ProjectItemDetailDrawer from '@/components/garage/ProjectItemDetailDrawer'
@@ -23,6 +24,8 @@ export default function CardboardPage({ vehicle }: { vehicle: VehicleDetail }) {
   )
   const selected = items.find((item) => item.id === selectedId) ?? null
   const label = `${vehicle.year} ${vehicle.make} ${vehicle.model}`
+  const done = items.filter((item) => item.done).length
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0
 
   async function refresh() {
     await router.invalidate()
@@ -58,25 +61,51 @@ export default function CardboardPage({ vehicle }: { vehicle: VehicleDetail }) {
   }
 
   return (
-    <div className="cardboard-stage min-h-[calc(100vh-4.25rem)] px-4 py-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-12 sm:pb-12">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-        <Link
-          to="/vehicles/$vehicleId"
-          params={{ vehicleId: vehicle.id }}
-          search={{ tab: 'project' }}
-          className="text-sm text-[#d8c4a0] hover:text-white"
-        >
-          ← Punch list
-        </Link>
-        <Link
-          to="/projects"
-          className="text-sm text-[#d8c4a0]/70 hover:text-white"
-        >
-          All projects
-        </Link>
+    <div className="mx-auto max-w-5xl space-y-4 px-4 py-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8 md:pb-16 print:p-0">
+      <div className="frame-toolbar print:hidden">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-fg-3">
+          <Link to="/projects" className="hover:text-fg">
+            Projects
+          </Link>
+          <ChevronRight className="size-3.5 shrink-0" />
+          <Link
+            to="/vehicles/$vehicleId"
+            params={{ vehicleId: vehicle.id }}
+            search={{ tab: 'project' }}
+            className="truncate font-medium text-fg hover:text-accent-fg"
+          >
+            {vehicle.make} {vehicle.model}
+          </Link>
+        </nav>
+        <div className="order-last flex w-full min-w-0 items-center gap-3 md:order-none md:ml-auto md:w-56">
+          <div className="progress flex-1">
+            <span style={{ width: `${pct}%` }} />
+          </div>
+          <span className="shrink-0 text-[13px] tabular-nums text-fg-2">
+            {done}/{items.length}
+          </span>
+        </div>
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className="segmented" role="group" aria-label="View">
+            <Link
+              to="/vehicles/$vehicleId"
+              params={{ vehicleId: vehicle.id }}
+              search={{ tab: 'project' }}
+            >
+              Board
+            </Link>
+            <button type="button" aria-pressed="true">
+              Cardboard
+            </button>
+          </div>
+          <button type="button" className="btn btn-sm btn-icon hidden sm:inline-flex" onClick={() => window.print()} aria-label="Print">
+            <Printer />
+          </button>
+        </div>
       </div>
 
-      <article className="cardboard-sheet mx-auto mt-6 max-w-xl rotate-[-1.25deg] px-8 py-10 md:px-12 md:py-12">
+      <div className="cardboard-stage px-3 py-8 md:px-6 md:py-12 print:border-0 print:bg-none">
+      <article className="cardboard-sheet mx-auto max-w-xl rotate-[-1.1deg] py-9 pr-6 pl-8 md:py-12 md:pr-13 md:pl-15">
         <span
           className="cardboard-tape -rotate-12"
           style={{ top: 18, left: -18 }}
@@ -87,15 +116,23 @@ export default function CardboardPage({ vehicle }: { vehicle: VehicleDetail }) {
           style={{ top: 22, right: -16 }}
           aria-hidden
         />
+        {items.length > 0 ? (
+          <span className="cardboard-tally" aria-label={`${done} of ${items.length} done`}>
+            <b>
+              {done}/{items.length}
+            </b>
+            done
+          </span>
+        ) : null}
 
-        <p className="cardboard-stamp text-[11px]">Project list</p>
-        <h1 className="cardboard-title mt-3 text-5xl leading-none md:text-6xl">
+        <p className="cardboard-stamp text-xs">Project list</p>
+        <h1 className="cardboard-title mt-3 pr-20 text-5xl md:pr-28 md:text-6xl">
           {label}
         </h1>
         {vehicle.trim ? (
           <p className="cardboard-stamp mt-2 text-xs opacity-70">{vehicle.trim}</p>
         ) : null}
-        <p className="cardboard-stamp mt-4 text-[10px] opacity-50">
+        <p className="cardboard-stamp mt-4 text-xs opacity-60 print:hidden">
           Tap a line for details · box to cross off
         </p>
 
@@ -118,6 +155,7 @@ export default function CardboardPage({ vehicle }: { vehicle: VehicleDetail }) {
 
         <AddCardboardLine onAdd={handleAdd} />
       </article>
+      </div>
 
       <ProjectItemDetailDrawer
         item={selected}
@@ -165,7 +203,7 @@ function CardboardLine({
         type="button"
         onClick={() => void toggle()}
         disabled={pending}
-        className="cardboard-marker mt-2 flex size-6 shrink-0 items-center justify-center border-2 border-[#1a120c] text-lg leading-none"
+        className="cardboard-marker mt-2 flex size-[26px] shrink-0 items-center justify-center rounded-[3px_5px_2px_4px] border-[2.5px] border-kraft-ink text-lg leading-none"
         aria-pressed={item.done}
         aria-label={item.done ? `Mark ${item.title} as not done` : `Cross off ${item.title}`}
       >
@@ -174,17 +212,17 @@ function CardboardLine({
       <button
         type="button"
         onClick={onOpen}
-        className={`cardboard-marker cardboard-line min-w-0 flex-1 py-1 text-left text-[1.7rem] leading-snug md:text-[1.85rem] ${
+        className={`cardboard-marker min-w-0 flex-1 py-1 text-left text-[1.35rem] leading-snug md:text-[1.8rem] ${
           item.done ? 'cardboard-line-done' : ''
         }`}
       >
-        {item.title}
+        <span className="cardboard-label">{item.title}</span>
         {item.notes ? (
-          <span className="mt-0.5 block font-stamp text-[11px] tracking-wide opacity-60">
+          <span className="mt-0.5 block font-stamp text-xs tracking-wide opacity-75">
             {PROJECT_AREA_LABELS[item.area]} · {item.notes}
           </span>
         ) : (
-          <span className="mt-0.5 block font-stamp text-[11px] tracking-wide opacity-40">
+          <span className="mt-0.5 block font-stamp text-xs tracking-wide opacity-75">
             {PROJECT_AREA_LABELS[item.area]}
           </span>
         )}
@@ -228,7 +266,7 @@ function AddCardboardLine({
     >
       <div className="flex flex-wrap items-end gap-3">
         <select
-          className="cardboard-select text-xs uppercase tracking-widest"
+          className="cardboard-select text-[13px] uppercase tracking-widest"
           value={area}
           onChange={(event) => setArea(event.target.value as ProjectArea)}
           disabled={pending}
@@ -241,7 +279,7 @@ function AddCardboardLine({
           ))}
         </select>
         <input
-          className="cardboard-input min-w-0 flex-1 text-2xl"
+          className="cardboard-input min-w-0 flex-1 text-xl md:text-2xl"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="write the next thing…"

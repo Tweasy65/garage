@@ -1,86 +1,87 @@
-import { AlertTriangle, CheckCircle2, Clock3, Info } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
-import type { MaintenanceAlert } from '@/lib/maintenanceAlerts'
+import type { AlertSeverity, MaintenanceAlert } from '@/lib/maintenanceAlerts'
 
-const alertIcon = {
-  overdue: AlertTriangle,
-  'due-soon': Clock3,
-  missing: Info,
+export const SEVERITY_TONE: Record<AlertSeverity, 'danger' | 'warning' | 'info'> = {
+  overdue: 'danger',
+  'due-soon': 'warning',
+  missing: 'info',
 }
 
-const alertClass = {
-  overdue: 'text-red-300',
-  'due-soon': 'text-amber-300',
-  missing: 'text-garage-muted',
+export const SEVERITY_LABEL: Record<AlertSeverity, string> = {
+  overdue: 'Overdue',
+  'due-soon': 'Due soon',
+  missing: 'No history',
+}
+
+const SEVERITY_RANK: Record<AlertSeverity, number> = { overdue: 0, 'due-soon': 1, missing: 2 }
+
+export function sortAlertsByUrgency(alerts: MaintenanceAlert[]) {
+  return [...alerts].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity])
 }
 
 type MaintenanceAlertRowsProps = {
   alerts: MaintenanceAlert[]
   emptyMessage?: string
+  /** Kept for callers; every row now links to its car's service tab. */
   linkToVehicleService?: boolean
   onNavigate?: () => void
+  /** Show the severity badge on wide screens. */
+  showBadge?: boolean
+  className?: string
 }
 
+/**
+ * Alerts as actionable rows: a colored edge for severity, the status in bold, and a
+ * button that opens the log form on that car.
+ */
 export default function MaintenanceAlertRows({
   alerts,
   emptyMessage = 'No alerts for this filter.',
-  linkToVehicleService = false,
   onNavigate,
+  showBadge = false,
+  className = 'flex flex-col gap-2',
 }: MaintenanceAlertRowsProps) {
   if (alerts.length === 0) {
     return (
-      <div className="flex items-center gap-2 text-sm text-garage-muted">
-        <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
+      <div className="flex items-center gap-2 px-1 py-2 text-sm text-fg-3">
+        <CheckCircle2 className="size-4 shrink-0 text-success" />
         {emptyMessage}
       </div>
     )
   }
 
   return (
-    <ul className="divide-y divide-garage-border border border-garage-border">
-      {alerts.map((alert) => {
-        const Icon = alertIcon[alert.severity]
-        const content = (
-          <>
-            <Icon
-              className={`mt-0.5 size-4 shrink-0 ${alertClass[alert.severity]}`}
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-medium">{alert.title}</p>
-              <p className="mt-0.5 text-sm text-garage-muted">
-                {alert.vehicleLabel} · {alert.detail}
-              </p>
-            </div>
-            <span
-              className={`ml-auto shrink-0 text-[11px] font-semibold uppercase tracking-wider ${alertClass[alert.severity]}`}
-            >
-              {alert.severity.replace('-', ' ')}
-            </span>
-          </>
-        )
-
-        if (linkToVehicleService) {
-          return (
-            <li key={alert.id}>
-              <Link
-                to="/vehicles/$vehicleId"
-                params={{ vehicleId: alert.vehicleId }}
-                search={{ tab: 'service' }}
-                className="flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-white/5"
-                onClick={onNavigate}
-              >
-                {content}
-              </Link>
-            </li>
-          )
-        }
-
+    <ul className={className}>
+      {sortAlertsByUrgency(alerts).map((alert) => {
+        const tone = SEVERITY_TONE[alert.severity]
         return (
-          <li key={alert.id}>
-            <div className="flex w-full items-start gap-3 px-4 py-3 text-left">
-              {content}
-            </div>
+          <li key={alert.id} className={`attn attn-${tone}`}>
+            {showBadge ? (
+              <span className={`badge badge-${tone} hidden lg:inline-flex`}>{SEVERITY_LABEL[alert.severity]}</span>
+            ) : null}
+            <Link
+              to="/vehicles/$vehicleId"
+              params={{ vehicleId: alert.vehicleId }}
+              search={{ tab: 'service' }}
+              onClick={onNavigate}
+              className="min-w-0 flex-1"
+            >
+              <p className="attn-title">{alert.title}</p>
+              <p className="attn-sub truncate">
+                <b>{alert.vehicleLabel}</b> · {alert.detail}
+              </p>
+            </Link>
+            <Link
+              to="/vehicles/$vehicleId"
+              params={{ vehicleId: alert.vehicleId }}
+              search={{ tab: 'service', log: true }}
+              onClick={onNavigate}
+              className={`${alert.severity === 'overdue' ? 'btn-primary' : 'btn'} btn-sm`}
+            >
+              {alert.severity === 'missing' ? 'Add first' : 'Log'}
+            </Link>
           </li>
         )
       })}

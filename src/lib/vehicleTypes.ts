@@ -67,6 +67,15 @@ export type VehicleSummary = {
   imageUrl: string | null
   tags: string[]
   maintenanceCount: number
+  /** Punch-list progress, filled in on the collection list for project cars. */
+  project?: ProjectProgress | null
+}
+
+export type ProjectProgress = {
+  done: number
+  total: number
+  nextTitle: string | null
+  nextArea: string | null
 }
 
 export type StockImage = {

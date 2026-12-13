@@ -97,7 +97,7 @@ export default function VehicleCoverFromModel({ vehicle }: VehicleCoverFromModel
         />
       </div>
 
-      {error ? <p className="mt-3 text-sm text-red-300">{error}</p> : null}
+      {error ? <p className="mt-3 text-sm text-danger-fg">{error}</p> : null}
       {!canCapture && !error ? (
         <p className="mt-3 text-xs text-garage-muted">Loading model for capture…</p>
       ) : null}

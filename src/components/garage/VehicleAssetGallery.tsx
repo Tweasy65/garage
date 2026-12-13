@@ -48,7 +48,7 @@ export default function VehicleAssetGallery({
                   <span className="truncate">{asset.name}</span>
                   {isCover ? (
                     <span className="inline-flex shrink-0 items-center gap-1 text-garage-text">
-                      <Star className="size-3 fill-garage-accent text-garage-accent" />
+                      <Star className="size-3 fill-favorite text-favorite" />
                       Cover
                     </span>
                   ) : null}

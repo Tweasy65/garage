@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import GarageRouteError from '@/components/garage/GarageRouteError'
@@ -58,11 +59,9 @@ function VehicleLayout() {
 
   return (
     <PageShell>
-      <Link
-        to="/"
-        className="inline-block text-sm text-garage-muted hover:text-garage-text"
-      >
-        ← Collection
+      <Link to="/" className="btn-ghost btn-sm -ml-3">
+        <ChevronLeft />
+        Collection
       </Link>
       <VehicleHero
         vehicle={vehicle}
@@ -70,11 +69,15 @@ function VehicleLayout() {
         onLogService={openLogService}
         onManageMedia={openMedia}
       />
-      <div className="garage-panel overflow-hidden">
+      <div className="card overflow-hidden">
         <VehicleDetailTabs
           vehicleId={vehicle.id}
           active={activeTab}
           isProject={vehicle.isProject}
+          project={{
+            done: vehicle.projectItems.filter((item) => item.done).length,
+            total: vehicle.projectItems.length,
+          }}
           search={{ edit: search.edit, log: search.log }}
         />
         <Outlet />

@@ -9,8 +9,8 @@ const alertIcon = {
 }
 
 const alertClass = {
-  overdue: 'border-red-400/30 bg-red-400/5 text-red-200',
-  'due-soon': 'border-amber-400/30 bg-amber-400/5 text-amber-200',
+  overdue: 'border-danger-line bg-danger-soft text-danger-fg',
+  'due-soon': 'border-warning-line bg-warning-soft text-warning-fg',
   missing: 'border-garage-border bg-garage-panel-2 text-garage-muted',
 }
 
@@ -26,7 +26,7 @@ export default function MaintenanceAlertList({
   if (alerts.length === 0) {
     return (
       <div className="flex items-center gap-2 rounded-sm border border-garage-border bg-garage-panel-2/40 px-4 py-3 text-sm text-garage-muted">
-        <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
+        <CheckCircle2 className="size-4 shrink-0 text-success" />
         {emptyMessage}
       </div>
     )

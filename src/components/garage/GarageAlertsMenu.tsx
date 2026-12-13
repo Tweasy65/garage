@@ -41,7 +41,7 @@ export default function GarageAlertsMenu() {
     <div ref={rootRef} className="garage-alerts-menu relative">
       <button
         type="button"
-        className="relative flex size-9 items-center justify-center border border-garage-border bg-garage-panel-2 text-garage-muted transition hover:text-garage-text"
+        className="icon-btn"
         aria-label={
           openCount > 0
             ? `${openCount} maintenance alerts`
@@ -51,9 +51,9 @@ export default function GarageAlertsMenu() {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        <Bell className="size-4" />
+        <Bell />
         {openCount > 0 ? (
-          <span className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-sm bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white">
+          <span className="count-badge">
             {formatBadgeCount(openCount)}
           </span>
         ) : null}
@@ -64,11 +64,11 @@ export default function GarageAlertsMenu() {
           id={panelId}
           role="dialog"
           aria-label="Maintenance alerts"
-          className="garage-alerts-menu-panel absolute right-0 top-full z-40 mt-2 w-[min(100vw-2rem,22rem)]"
+          className="garage-alerts-menu-panel absolute right-0 top-full z-40 mt-2 w-[min(100vw-2rem,24rem)]"
         >
-          <div className="border border-garage-border bg-garage-panel p-3 shadow-lg">
-            <div className="flex items-center justify-between gap-2 border-b border-garage-border pb-2">
-              <p className="label-caps">Alerts</p>
+          <div className="card-overlay p-3">
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
+              <p className="t-title">Needs attention</p>
               {openCount > 0 ? (
                 <span className="text-xs tabular-nums text-garage-muted">
                   {openCount}
@@ -83,13 +83,13 @@ export default function GarageAlertsMenu() {
                 emptyMessage="Nothing due — service looks current."
               />
             </div>
-            <div className="mt-3 border-t border-garage-border pt-2">
+            <div className="mt-3 border-t border-line pt-2">
               <Link
                 to="/service"
-                className="text-xs text-garage-muted underline hover:text-garage-text"
+                className="btn-ghost btn-sm w-full"
                 onClick={() => setOpen(false)}
               >
-                View service history
+                All service
               </Link>
             </div>
           </div>

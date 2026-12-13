@@ -24,7 +24,7 @@ export const Route = createRootRoute({
         name: 'description',
         content: 'Track vehicles, maintenance, and service history.',
       },
-      { name: 'theme-color', content: '#0a0a0b' },
+      { name: 'theme-color', content: '#0d0e10' },
     ],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),

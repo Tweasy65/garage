@@ -48,11 +48,11 @@ export default function ProjectBoard({
 
   const list =
     layout === 'list' ? (
-      <section className="px-4 py-4 md:px-5">
+      <section className="p-4 md:p-5">
         {items.length === 0 ? (
-          <p className="mb-3 text-sm text-garage-muted">Nothing on the list yet.</p>
+          <p className="mb-3 text-sm text-fg-3">Nothing on the list yet.</p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="space-y-0.5">
             {sortProjectItems(items).map((item, index, list) => (
               <ProjectItemRow
                 key={item.id}
@@ -73,7 +73,7 @@ export default function ProjectBoard({
         <AddItemRow allowAreaSelect onAdd={onAdd} />
       </section>
     ) : (
-      <div className="divide-y divide-garage-border">
+      <div className="grid gap-3 p-3 sm:grid-cols-2 md:p-4 xl:grid-cols-3">
         {PROJECT_AREAS.map((area) => (
           <ProjectAreaSection
             key={area}
@@ -122,14 +122,14 @@ function ProjectAreaSection({
   const openCount = items.filter((item) => !item.done).length
 
   return (
-    <section className="px-4 py-4 md:px-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="label-caps">{PROJECT_AREA_LABELS[area]}</h3>
-        <span className="text-[11px] tabular-nums text-garage-muted">
-          {openCount} open
+    <section className="flex min-w-0 flex-col rounded-md border border-line-subtle bg-raised/50 p-3">
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h3 className="eyebrow">{PROJECT_AREA_LABELS[area]}</h3>
+        <span className="text-xs tabular-nums text-fg-3">
+          {items.length ? `${items.length - openCount}/${items.length}` : 'Empty'}
         </span>
       </div>
-      <ul className="mt-3 space-y-1">
+      <ul className="mt-2 space-y-0.5">
         {items.map((item, index, list) => (
           <ProjectItemRow
             key={item.id}
@@ -206,19 +206,20 @@ function ProjectItemRow({
   }
 
   return (
-    <li className="group flex items-start gap-2 py-1">
-      <input
-        type="checkbox"
-        checked={item.done}
+    <li className="group flex items-start gap-1 rounded-md pr-1 transition hover:bg-white/[0.03]">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={item.done}
         disabled={pending}
-        onChange={() => void toggle()}
-        className="mt-1 size-4 shrink-0 accent-garage-accent"
+        onClick={() => void toggle()}
+        className="check"
         aria-label={item.done ? `Mark ${item.title} as not done` : `Mark ${item.title} done`}
       />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 py-1.5">
         <button
           type="button"
-          className={`block w-full text-left ${item.done ? 'project-item-done text-sm' : 'text-sm hover:text-white'}`}
+          className={`block w-full text-left ${item.done ? 'project-item-done text-sm' : 'text-sm hover:text-accent-fg'}`}
           onClick={onOpen}
         >
           {item.title}
@@ -226,7 +227,7 @@ function ProjectItemRow({
         {showArea || item.notes ? (
           <button
             type="button"
-            className="block w-full text-left text-xs text-garage-muted hover:text-garage-text"
+            className="block w-full text-left text-xs text-fg-3 hover:text-fg-2"
             onClick={onOpen}
           >
             {showArea ? (
@@ -243,10 +244,10 @@ function ProjectItemRow({
           </button>
         ) : null}
       </div>
-      <div className="mt-0.5 flex shrink-0 items-center">
+      <div className="mt-1 flex shrink-0 items-center opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
         <button
           type="button"
-          className="p-1 text-garage-muted hover:text-garage-text disabled:opacity-30"
+          className="grid size-7 place-items-center rounded-sm text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-30"
           onClick={() => onMove(-1)}
           disabled={pending || !canMoveUp}
           aria-label={`Move ${item.title} up`}
@@ -255,7 +256,7 @@ function ProjectItemRow({
         </button>
         <button
           type="button"
-          className="p-1 text-garage-muted hover:text-garage-text disabled:opacity-30"
+          className="grid size-7 place-items-center rounded-sm text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-30"
           onClick={() => onMove(1)}
           disabled={pending || !canMoveDown}
           aria-label={`Move ${item.title} down`}
@@ -264,7 +265,7 @@ function ProjectItemRow({
         </button>
         <button
           type="button"
-          className="p-1 text-garage-muted opacity-100 transition hover:text-garage-text sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+          className="grid size-7 place-items-center rounded-sm text-fg-3 hover:bg-raised hover:text-danger-fg"
           onClick={() => void remove()}
           disabled={pending}
           aria-label={`Remove ${item.title}`}
@@ -289,6 +290,7 @@ function AddItemRow({
   const [notes, setNotes] = useState('')
   const [selectedArea, setSelectedArea] = useState<ProjectArea>(area)
   const [showNotes, setShowNotes] = useState(false)
+  const [editing, setEditing] = useState(Boolean(allowAreaSelect))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -306,6 +308,7 @@ function AddItemRow({
       setTitle('')
       setNotes('')
       setShowNotes(false)
+      if (!allowAreaSelect) setEditing(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add item')
     } finally {
@@ -313,9 +316,22 @@ function AddItemRow({
     }
   }
 
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="mt-2 flex h-9 w-full items-center gap-2 rounded-md border border-dashed border-line px-3 text-[13px] text-fg-3 transition hover:border-accent-line hover:text-accent-fg"
+      >
+        <Plus className="size-3.5" />
+        Add to {PROJECT_AREA_LABELS[area]}
+      </button>
+    )
+  }
+
   return (
     <form
-      className="mt-3"
+      className="mt-2"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
@@ -347,6 +363,10 @@ function AddItemRow({
               : `Add to ${PROJECT_AREA_LABELS[area].toLowerCase()}`
           }
           disabled={pending}
+          autoFocus={!allowAreaSelect}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !allowAreaSelect) setEditing(false)
+          }}
         />
         <button
           type="submit"
@@ -368,13 +388,13 @@ function AddItemRow({
       ) : (
         <button
           type="button"
-          className="mt-1.5 text-xs text-garage-muted hover:text-garage-text"
+          className="mt-1.5 text-xs text-fg-3 hover:text-fg-2"
           onClick={() => setShowNotes(true)}
         >
           Add a note
         </button>
       )}
-      {error ? <p className="mt-1.5 text-xs text-red-300">{error}</p> : null}
+      {error ? <p className="mt-1.5 text-xs text-danger-fg">{error}</p> : null}
     </form>
   )
 }

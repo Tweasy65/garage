@@ -108,7 +108,7 @@ export default function MaintenanceRecordDrawer({
             </button>
             <button
               type="button"
-              className="btn border-red-400/30 text-red-300 hover:bg-red-400/10"
+              className="btn border-danger-line text-danger-fg hover:bg-danger-soft"
               onClick={handleDelete}
             >
               <Trash2 className="size-4" />

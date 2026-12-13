@@ -229,7 +229,7 @@ export default function MaintenanceForm({
           }
         />
       </label>
-      {error ? <p className="text-sm text-red-300">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-fg">{error}</p> : null}
       <div className="flex gap-3">
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? 'Saving…' : submitLabel}

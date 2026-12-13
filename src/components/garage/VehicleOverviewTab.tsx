@@ -37,8 +37,8 @@ export default function VehicleOverviewTab({
     <div role="tabpanel" id="vehicle-tab-specs" aria-labelledby="tab-specs">
       <div className="section-header">
         <div>
-          <p className="label-caps">Vehicle</p>
-          <h2 className="mt-1 text-base font-semibold">Specifications</h2>
+          <p className="eyebrow">Vehicle</p>
+          <h2 className="t-h3 mt-0.5">Specifications</h2>
         </div>
       </div>
 
@@ -84,11 +84,11 @@ export default function VehicleOverviewTab({
         </div>
       </div>
 
-      <div className="section-body space-y-8 border-t border-garage-border">
+      <div className="section-body space-y-8 border-t border-line-subtle">
         {vehicle.notes ? (
           <div>
             <p className="label-caps mb-2">Notes</p>
-            <p className="max-w-prose text-sm leading-relaxed text-garage-muted">
+            <p className="max-w-prose text-sm leading-relaxed text-fg-2">
               {vehicle.notes}
             </p>
           </div>
@@ -99,8 +99,8 @@ export default function VehicleOverviewTab({
             <p className="label-caps mb-2">Tags</p>
             <div className="flex flex-wrap gap-2">
               {vehicle.tags.map((tag) => (
-                <span key={tag} className="badge">
-                  {tag}
+                <span key={tag} className="badge badge-outline">
+                  #{tag}
                 </span>
               ))}
             </div>
@@ -108,15 +108,15 @@ export default function VehicleOverviewTab({
         ) : null}
       </div>
 
-      <div className="border-t border-garage-border px-6 py-5">
-        <p className="label-caps text-red-300/80">Danger zone</p>
+      <div className="border-t border-line-subtle px-5 py-5 md:px-6">
+        <p className="eyebrow !text-danger-fg">Danger zone</p>
         <p className="mt-2 max-w-prose text-sm text-garage-muted">
           Deleting removes this vehicle and every maintenance record tied to it.
         </p>
         <button
           type="button"
           onClick={onDelete}
-          className="btn mt-4 border-red-400/30 text-red-300 hover:bg-red-400/10"
+          className="btn-danger mt-4"
         >
           <Trash2 className="size-4" />
           Delete vehicle

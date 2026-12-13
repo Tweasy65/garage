@@ -588,7 +588,7 @@ export default function VehicleForm({
       </div>
 
       <div className="shrink-0 space-y-3 border-t border-garage-border px-5 py-4">
-        {error ? <p className="text-sm text-red-300">{error}</p> : null}
+        {error ? <p className="text-sm text-danger-fg">{error}</p> : null}
         <div className="flex gap-3">
           <button type="submit" disabled={pending} className="btn-primary">
             {pending ? 'Saving…' : submitLabel}

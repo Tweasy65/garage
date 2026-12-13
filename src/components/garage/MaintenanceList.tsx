@@ -22,7 +22,7 @@ export default function MaintenanceList({
 
   if (records.length === 0) {
     return (
-      <p className="text-sm text-garage-muted">
+      <p className="px-5 py-6 text-sm text-fg-3">
         No maintenance records yet. Log an oil change to start the clock.
       </p>
     )
@@ -30,17 +30,17 @@ export default function MaintenanceList({
 
   return (
     <>
-      <div className="service-table-wrap overflow-x-auto rounded-sm border border-garage-border">
+      <div className="service-table-wrap hidden md:block">
         <table className="service-table">
           <thead>
             <tr>
               <th scope="col">Date</th>
               <th scope="col">Service</th>
               {showVehicle ? <th scope="col">Vehicle</th> : null}
-              <th scope="col" className="hidden sm:table-cell">
+              <th scope="col" className="text-right">
                 Miles
               </th>
-              <th scope="col" className="hidden md:table-cell">
+              <th scope="col" className="text-right">
                 Cost
               </th>
               <th scope="col" className="w-8">
@@ -62,19 +62,19 @@ export default function MaintenanceList({
                   }
                 }}
               >
-                <td className="tabular-nums text-garage-muted">
+                <td className="whitespace-nowrap tabular-nums text-fg-2">
                   {formatDate(record.date)}
                 </td>
                 <td className="font-medium">{record.type}</td>
                 {showVehicle ? (
-                  <td className="max-w-[10rem] truncate text-garage-muted">
+                  <td className="max-w-[14rem] truncate text-fg-2">
                     {record.vehicleLabel ?? '—'}
                   </td>
                 ) : null}
-                <td className="hidden tabular-nums sm:table-cell">
+                <td className="text-right tabular-nums">
                   {record.mileage != null ? formatMiles(record.mileage) : '—'}
                 </td>
-                <td className="hidden tabular-nums md:table-cell">
+                <td className="text-right tabular-nums">
                   {formatMoney(record.costCents) || '—'}
                 </td>
                 <td className="text-garage-muted">
@@ -85,6 +85,28 @@ export default function MaintenanceList({
           </tbody>
         </table>
       </div>
+      <ul className="divide-y divide-line-subtle md:hidden">
+        {records.map((record) => (
+          <li key={record.id}>
+            <button
+              type="button"
+              onClick={() => setSelected(record)}
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-3 text-left transition hover:bg-white/[0.025]"
+            >
+              <span className="truncate font-medium">{record.type}</span>
+              <span className="text-right font-semibold tabular-nums">
+                {formatMoney(record.costCents) ?? '—'}
+              </span>
+              <span className="t-meta truncate">
+                {[showVehicle ? record.vehicleLabel : null, record.mileage != null ? formatMiles(record.mileage) : null, record.serviceProvider]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              <span className="t-meta text-right tabular-nums">{formatDate(record.date)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
 
       <MaintenanceRecordDrawer
         record={selected}

@@ -2,6 +2,7 @@ import { useAuth } from '@clerk/tanstack-react-start'
 import { Link } from '@tanstack/react-router'
 import { CarFront, Plus } from 'lucide-react'
 
+import CommandBar from '@/components/garage/CommandBar'
 import GarageAlertsMenu from '@/components/garage/GarageAlertsMenu'
 import GarageAppNav from '@/components/garage/GarageAppNav'
 import HeaderUser from '@/integrations/clerk/header-user'
@@ -11,36 +12,24 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-garage-border bg-garage-panel/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-6">
-          <div className="flex min-w-0 items-center gap-6">
-            <div className="flex items-center gap-3">
-              <Link
-                to="/"
-                className="flex size-9 shrink-0 items-center justify-center border border-garage-border bg-garage-panel-2"
-                aria-label="Garage collection"
-              >
-                <CarFront className="size-4 text-garage-accent" />
-              </Link>
-              <div className="min-w-0">
-                <Link to="/" className="text-sm font-semibold tracking-tight">
-                  Garage
-                </Link>
-                <a
-                  href="https://bartonhome.dev"
-                  className="hidden text-[11px] uppercase tracking-wider text-garage-muted hover:text-garage-text sm:block"
-                >
-                  bartonhome.dev
-                </a>
-              </div>
-            </div>
-            {userId ? <GarageAppNav variant="header" /> : null}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+      <header className="sticky top-0 z-30 h-15 border-b border-line-subtle bg-bg/85 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-7xl items-center gap-3 px-4 md:gap-6 md:px-8">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Garage collection">
+            <span className="grid size-7 place-items-center rounded-[7px] bg-accent text-accent-ink">
+              <CarFront className="size-4" />
+            </span>
+            <span className="leading-tight">
+              <span className="block text-base font-bold tracking-tight">Garage</span>
+              <span className="hidden text-xs text-fg-3 sm:block">bartonhome.dev</span>
+            </span>
+          </Link>
+          {userId ? <GarageAppNav variant="header" /> : null}
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
+            {userId ? <CommandBar /> : null}
             {userId ? (
-              <Link to="/" search={{ add: true }} className="btn px-3">
-                <Plus className="size-4" />
-                <span className="hidden sm:inline">Add vehicle</span>
+              <Link to="/" search={{ add: true }} className="btn-primary hidden md:inline-flex">
+                <Plus />
+                Add vehicle
               </Link>
             ) : null}
             {userId ? <GarageAlertsMenu /> : null}

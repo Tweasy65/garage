@@ -1,11 +1,15 @@
 import { Link } from '@tanstack/react-router'
 
+import { useGarageAlerts } from '@/components/garage/garageAlertsContext'
+
 export type VehicleDetailTab = 'specs' | 'project' | 'service' | 'media'
 
 type VehicleDetailTabsProps = {
   vehicleId: string
   active: VehicleDetailTab
   isProject?: boolean
+  /** Punch-list progress shown on the Project tab. */
+  project?: { done: number; total: number }
   search?: {
     edit?: boolean
     log?: boolean
@@ -25,8 +29,12 @@ export default function VehicleDetailTabs({
   vehicleId,
   active,
   isProject,
+  project,
   search,
 }: VehicleDetailTabsProps) {
+  const { openAlerts } = useGarageAlerts()
+  const vehicleAlerts = openAlerts.filter((alert) => alert.vehicleId === vehicleId)
+  const overdue = vehicleAlerts.some((alert) => alert.severity === 'overdue')
   const tabs: { id: VehicleDetailTab; label: string }[] = [
     { id: 'specs', label: 'Specs' },
     ...(isProject ? [{ id: 'project' as const, label: 'Project' }] : []),
@@ -36,7 +44,7 @@ export default function VehicleDetailTabs({
 
   return (
     <div
-      className="segment-tabs"
+      className="tabs"
       role="tablist"
       aria-label="Vehicle sections"
     >
@@ -54,9 +62,15 @@ export default function VehicleDetailTabs({
           id={`tab-${tab.id}`}
           role="tab"
           aria-selected={active === tab.id}
-          className={`segment-tab ${active === tab.id ? 'segment-tab-active' : ''}`}
+          className="tab"
         >
           {tab.label}
+          {tab.id === 'project' && project?.total ? (
+            <span className="badge">{project.done}/{project.total}</span>
+          ) : null}
+          {tab.id === 'service' && vehicleAlerts.length ? (
+            <span className={`badge ${overdue ? 'badge-danger' : 'badge-warning'}`}>{vehicleAlerts.length}</span>
+          ) : null}
         </Link>
       ))}
     </div>

@@ -1,15 +1,17 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 
 import { db } from '@/db'
-import { maintenanceRecords, vehicles } from '@/db/schema'
+import { maintenanceRecords, projectItems, vehicles } from '@/db/schema'
 import { computeMaintenanceAlerts } from '@/lib/maintenanceAlerts'
 import type { MaintenanceAlert } from '@/lib/maintenanceAlerts'
 import { vehicleToInput } from '@/lib/vehicleFormValues'
+import { PROJECT_AREA_LABELS, parseProjectArea } from '@/lib/projectItems'
 import { mergeTagLists } from '@/lib/tagUtils'
 import type {
   MaintenanceRecord,
   ProjectItem,
+  ProjectProgress,
   ServiceRecord,
   VehicleAsset,
   VehicleDetail,
@@ -216,9 +218,39 @@ async function loadGarage(userId: string) {
     recordsByVehicle[row.vehicleId] = list
   }
 
-  const vehiclesList = rows.map((row) =>
-    mapVehicleSummary(row, recordsByVehicle[row.id]?.length ?? 0),
-  )
+  const itemRows = await db
+    .select({
+      vehicleId: projectItems.vehicleId,
+      title: projectItems.title,
+      area: projectItems.area,
+      done: projectItems.done,
+      sortOrder: projectItems.sortOrder,
+    })
+    .from(projectItems)
+    .where(eq(projectItems.userId, userId))
+    .orderBy(asc(projectItems.sortOrder), asc(projectItems.createdAt))
+
+  const progressByVehicle: Record<string, ProjectProgress> = {}
+  for (const item of itemRows) {
+    const progress = (progressByVehicle[item.vehicleId] ??= {
+      done: 0,
+      total: 0,
+      nextTitle: null,
+      nextArea: null,
+    })
+    progress.total += 1
+    if (item.done) {
+      progress.done += 1
+    } else if (progress.nextTitle == null) {
+      progress.nextTitle = item.title
+      progress.nextArea = PROJECT_AREA_LABELS[parseProjectArea(item.area)]
+    }
+  }
+
+  const vehiclesList = rows.map((row) => ({
+    ...mapVehicleSummary(row, recordsByVehicle[row.id]?.length ?? 0),
+    project: row.isProject ? (progressByVehicle[row.id] ?? null) : null,
+  }))
   const labels = new Map(
     vehiclesList.map((vehicle) => [
       vehicle.id,

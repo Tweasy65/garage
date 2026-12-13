@@ -31,29 +31,11 @@ export default function ProjectListLayoutToggle({
   onChange: (value: ProjectListLayout) => void
 }) {
   return (
-    <div
-      className="flex rounded-sm border border-garage-border p-0.5"
-      role="group"
-      aria-label="Sort project items"
-    >
-      <button
-        type="button"
-        className={`segment-tab px-2.5 py-1 text-xs ${
-          value === 'category' ? 'segment-tab-active' : ''
-        }`}
-        aria-pressed={value === 'category'}
-        onClick={() => onChange('category')}
-      >
-        Category
+    <div className="segmented" role="group" aria-label="Group project items">
+      <button type="button" aria-pressed={value === 'category'} onClick={() => onChange('category')}>
+        By area
       </button>
-      <button
-        type="button"
-        className={`segment-tab px-2.5 py-1 text-xs ${
-          value === 'list' ? 'segment-tab-active' : ''
-        }`}
-        aria-pressed={value === 'list'}
-        onClick={() => onChange('list')}
-      >
+      <button type="button" aria-pressed={value === 'list'} onClick={() => onChange('list')}>
         List
       </button>
     </div>

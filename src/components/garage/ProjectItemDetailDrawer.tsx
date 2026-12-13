@@ -149,7 +149,7 @@ export default function ProjectItemDetailDrawer({
               </div>
             )}
           </div>
-          {error ? <p className="text-sm text-red-300">{error}</p> : null}
+          {error ? <p className="text-sm text-danger-fg">{error}</p> : null}
         </div>
         <div className="mt-auto flex flex-wrap gap-2 border-t border-garage-border px-5 py-4">
           <button
