@@ -5,8 +5,10 @@ import {
   integer,
   jsonb,
   pgTable,
+  real,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
@@ -132,10 +134,119 @@ export const projectItems = pgTable(
   ],
 )
 
+export const DIAGNOSTIC_KINDS = ['drive', 'scan', 'exhaust_check'] as const
+
+export type DiagnosticKind = (typeof DIAGNOSTIC_KINDS)[number]
+
+export const DIAGNOSTIC_SEVERITIES = [
+  'high',
+  'medium',
+  'low',
+  'info',
+  'good',
+] as const
+
+export type DiagnosticSeverity = (typeof DIAGNOSTIC_SEVERITIES)[number]
+
+export type DiagnosticCodes = {
+  stored: string[]
+  pending: string[]
+  permanent: string[]
+}
+
+export type DiagnosticFinding = {
+  severity: DiagnosticSeverity
+  title: string
+  detail: string
+}
+
+/** Per cylinder ("1".."16"): misfires this drive cycle and the PCM's 10-drive average. */
+export type DiagnosticMisfires = Record<
+  string,
+  { count: number | null; average: number | null }
+>
+
+/**
+ * Summaries of drives and scans recorded by the obd-tools companion app on a laptop.
+ * Raw readings and GPS stay on the laptop; only these summaries are synced.
+ */
+export const diagnosticSessions = pgTable(
+  'diagnostic_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    vehicleId: uuid('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull(),
+    /** obd-tools' own id for this drive or scan, so re-sending it updates instead of duplicating */
+    sourceId: text('source_id').notNull(),
+    kind: text('kind').$type<DiagnosticKind>().notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    distanceKm: real('distance_km'),
+    maxCoolantC: real('max_coolant_c'),
+    mil: boolean('mil'),
+    codes: jsonb('codes')
+      .$type<DiagnosticCodes>()
+      .notNull()
+      .default({ stored: [], pending: [], permanent: [] }),
+    misfires: jsonb('misfires').$type<DiagnosticMisfires>().notNull().default({}),
+    findings: jsonb('findings').$type<DiagnosticFinding[]>().notNull().default([]),
+    transmission: jsonb('transmission').$type<Record<string, unknown>>(),
+    reportMd: text('report_md'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('diagnostic_sessions_user_source_idx').on(t.userId, t.sourceId),
+    index('diagnostic_sessions_vehicle_started_idx').on(t.vehicleId, t.startedAt),
+  ],
+)
+
+/**
+ * Tokens that let a companion app (obd-tools) sync without a browser sign-in.
+ * Only a SHA-256 hash is stored; the token itself is shown once when it's created.
+ */
+export const deviceTokens = pgTable(
+  'device_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id').notNull(),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    /** First characters of the token, so tokens can be told apart in a list */
+    tokenPrefix: text('token_prefix').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('device_tokens_hash_idx').on(t.tokenHash),
+    index('device_tokens_user_idx').on(t.userId),
+  ],
+)
+
 export const vehiclesRelations = relations(vehicles, ({ many }) => ({
   maintenance: many(maintenanceRecords),
   projectItems: many(projectItems),
+  diagnosticSessions: many(diagnosticSessions),
 }))
+
+export const diagnosticSessionsRelations = relations(
+  diagnosticSessions,
+  ({ one }) => ({
+    vehicle: one(vehicles, {
+      fields: [diagnosticSessions.vehicleId],
+      references: [vehicles.id],
+    }),
+  }),
+)
 
 export const maintenanceRecordsRelations = relations(
   maintenanceRecords,

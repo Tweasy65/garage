@@ -1,0 +1,40 @@
+name: Migrate database
+
+# Apply pending migrations to production Neon without deploying, e.g. to re-run one that failed.
+# Deploys already migrate first (deploy-cloudflare.yml); this is the manual button.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: production-database
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    # Only migrations that are on main reach production.
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Require database secret
+        run: test -n "${{ secrets.DATABASE_URL }}" || (echo "Missing DATABASE_URL repository secret (production Neon connection string)" && exit 1)
+
+      - name: Migrate database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm db:migrate

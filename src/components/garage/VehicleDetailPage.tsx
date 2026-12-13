@@ -3,6 +3,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import Drawer from '@/components/garage/Drawer'
 import { useGarageAlerts } from '@/components/garage/garageAlertsContext'
 import VehicleForm from '@/components/garage/VehicleForm'
+import VehicleDiagnosticsTab from '@/components/garage/VehicleDiagnosticsTab'
 import VehicleMediaTab from '@/components/garage/VehicleMediaTab'
 import VehicleOverviewTab from '@/components/garage/VehicleOverviewTab'
 import VehicleProjectTab from '@/components/garage/VehicleProjectTab'
@@ -93,6 +94,7 @@ export default function VehicleDetailPage() {
           onUpdateRecord={handleUpdateRecord}
         />
       ) : null}
+      {activeTab === 'diagnostics' ? <VehicleDiagnosticsTab vehicle={vehicle} /> : null}
       {activeTab === 'media' ? (
         <VehicleMediaTab vehicle={vehicle} onEdit={openEdit} />
       ) : null}

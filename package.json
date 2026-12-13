@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "deploy": "vite build && node scripts/merge-wrangler-deploy.mjs && wrangler deploy --config dist/server/wrangler.json",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --no-warnings ./scripts/run-migrate.mjs",
     "db:studio": "drizzle-kit studio"
@@ -44,6 +45,7 @@
     "three-stdlib": "2.36.1",
     "typescript": "^5.7.2",
     "vite": "^7.1.7",
+    "vitest": "^3.2.7",
     "wrangler": "^4.40.3"
   }
 }

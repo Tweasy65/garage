@@ -14,6 +14,8 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ServiceRouteImport } from './routes/service'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as VehiclesVehicleIdRouteImport } from './routes/vehicles.$vehicleId'
+import { Route as ApiObdSessionsRouteImport } from './routes/api.obd.sessions'
+import { Route as ApiObdVehiclesRouteImport } from './routes/api.obd.vehicles'
 import { Route as ProjectsVehicleIdCardboardRouteImport } from './routes/projects_.$vehicleId.cardboard'
 import { Route as VehiclesVehicleIdIndexRouteImport } from './routes/vehicles.$vehicleId.index'
 
@@ -42,6 +44,16 @@ const VehiclesVehicleIdRoute = VehiclesVehicleIdRouteImport.update({
   path: '/vehicles/$vehicleId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiObdSessionsRoute = ApiObdSessionsRouteImport.update({
+  id: '/api/obd/sessions',
+  path: '/api/obd/sessions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiObdVehiclesRoute = ApiObdVehiclesRouteImport.update({
+  id: '/api/obd/vehicles',
+  path: '/api/obd/vehicles',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsVehicleIdCardboardRoute =
   ProjectsVehicleIdCardboardRouteImport.update({
     id: '/projects_/$vehicleId/cardboard',
@@ -60,6 +72,8 @@ export interface FileRoutesByFullPath {
   '/service': typeof ServiceRoute
   '/api/health': typeof ApiHealthRoute
   '/vehicles/$vehicleId': typeof VehiclesVehicleIdRouteWithChildren
+  '/api/obd/sessions': typeof ApiObdSessionsRoute
+  '/api/obd/vehicles': typeof ApiObdVehiclesRoute
   '/projects/$vehicleId/cardboard': typeof ProjectsVehicleIdCardboardRoute
   '/vehicles/$vehicleId/': typeof VehiclesVehicleIdIndexRoute
 }
@@ -68,6 +82,8 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsRoute
   '/service': typeof ServiceRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/obd/sessions': typeof ApiObdSessionsRoute
+  '/api/obd/vehicles': typeof ApiObdVehiclesRoute
   '/projects/$vehicleId/cardboard': typeof ProjectsVehicleIdCardboardRoute
   '/vehicles/$vehicleId': typeof VehiclesVehicleIdIndexRoute
 }
@@ -78,6 +94,8 @@ export interface FileRoutesById {
   '/service': typeof ServiceRoute
   '/api/health': typeof ApiHealthRoute
   '/vehicles/$vehicleId': typeof VehiclesVehicleIdRouteWithChildren
+  '/api/obd/sessions': typeof ApiObdSessionsRoute
+  '/api/obd/vehicles': typeof ApiObdVehiclesRoute
   '/projects_/$vehicleId/cardboard': typeof ProjectsVehicleIdCardboardRoute
   '/vehicles/$vehicleId/': typeof VehiclesVehicleIdIndexRoute
 }
@@ -89,6 +107,8 @@ export interface FileRouteTypes {
     | '/service'
     | '/api/health'
     | '/vehicles/$vehicleId'
+    | '/api/obd/sessions'
+    | '/api/obd/vehicles'
     | '/projects/$vehicleId/cardboard'
     | '/vehicles/$vehicleId/'
   fileRoutesByTo: FileRoutesByTo
@@ -97,6 +117,8 @@ export interface FileRouteTypes {
     | '/projects'
     | '/service'
     | '/api/health'
+    | '/api/obd/sessions'
+    | '/api/obd/vehicles'
     | '/projects/$vehicleId/cardboard'
     | '/vehicles/$vehicleId'
   id:
@@ -106,6 +128,8 @@ export interface FileRouteTypes {
     | '/service'
     | '/api/health'
     | '/vehicles/$vehicleId'
+    | '/api/obd/sessions'
+    | '/api/obd/vehicles'
     | '/projects_/$vehicleId/cardboard'
     | '/vehicles/$vehicleId/'
   fileRoutesById: FileRoutesById
@@ -116,6 +140,8 @@ export interface RootRouteChildren {
   ServiceRoute: typeof ServiceRoute
   ApiHealthRoute: typeof ApiHealthRoute
   VehiclesVehicleIdRoute: typeof VehiclesVehicleIdRouteWithChildren
+  ApiObdSessionsRoute: typeof ApiObdSessionsRoute
+  ApiObdVehiclesRoute: typeof ApiObdVehiclesRoute
   ProjectsVehicleIdCardboardRoute: typeof ProjectsVehicleIdCardboardRoute
 }
 
@@ -156,6 +182,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VehiclesVehicleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/obd/sessions': {
+      id: '/api/obd/sessions'
+      path: '/api/obd/sessions'
+      fullPath: '/api/obd/sessions'
+      preLoaderRoute: typeof ApiObdSessionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/obd/vehicles': {
+      id: '/api/obd/vehicles'
+      path: '/api/obd/vehicles'
+      fullPath: '/api/obd/vehicles'
+      preLoaderRoute: typeof ApiObdVehiclesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects_/$vehicleId/cardboard': {
       id: '/projects_/$vehicleId/cardboard'
       path: '/projects/$vehicleId/cardboard'
@@ -190,6 +230,8 @@ const rootRouteChildren: RootRouteChildren = {
   ServiceRoute: ServiceRoute,
   ApiHealthRoute: ApiHealthRoute,
   VehiclesVehicleIdRoute: VehiclesVehicleIdRouteWithChildren,
+  ApiObdSessionsRoute: ApiObdSessionsRoute,
+  ApiObdVehiclesRoute: ApiObdVehiclesRoute,
   ProjectsVehicleIdCardboardRoute: ProjectsVehicleIdCardboardRoute,
 }
 export const routeTree = rootRouteImport

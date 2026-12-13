@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { useGarageAlerts } from '@/components/garage/garageAlertsContext'
 
-export type VehicleDetailTab = 'specs' | 'project' | 'service' | 'media'
+export type VehicleDetailTab = 'specs' | 'project' | 'service' | 'diagnostics' | 'media'
 
 type VehicleDetailTabsProps = {
   vehicleId: string
@@ -18,7 +18,12 @@ type VehicleDetailTabsProps = {
 
 export function parseVehicleDetailTab(value: unknown): VehicleDetailTab {
   if (value === 'alerts') return 'service'
-  if (value === 'project' || value === 'service' || value === 'media') {
+  if (
+    value === 'project' ||
+    value === 'service' ||
+    value === 'diagnostics' ||
+    value === 'media'
+  ) {
     return value
   }
   if (value === 'overview') return 'specs'
@@ -39,6 +44,7 @@ export default function VehicleDetailTabs({
     { id: 'specs', label: 'Specs' },
     ...(isProject ? [{ id: 'project' as const, label: 'Project' }] : []),
     { id: 'service', label: 'Service' },
+    { id: 'diagnostics', label: 'Diagnostics' },
     { id: 'media', label: 'Media' },
   ]
 
