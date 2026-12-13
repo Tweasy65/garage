@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { CarFront, ClipboardList, Plus, Wrench, type LucideIcon } from 'lucide-react'
+import { CarFront, ClipboardList, Wrench, type LucideIcon } from 'lucide-react'
 
 import { useGarageAlerts } from '@/components/garage/garageAlertsContext'
 
@@ -80,19 +80,9 @@ export default function GarageAppNav({
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 pt-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
       aria-label="Garage"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-4 items-center">
+      <ul className="mx-auto grid max-w-md grid-cols-3 items-center">
         <li>{item(collection)}</li>
         <li>{item(projects)}</li>
-        <li className="flex justify-center">
-          <Link
-            to="/"
-            search={{ add: true }}
-            aria-label="Add vehicle"
-            className="grid size-12 place-items-center rounded-[14px] bg-accent text-accent-ink shadow-[0_6px_18px_-4px_rgb(77_141_255/0.55)]"
-          >
-            <Plus className="size-6" />
-          </Link>
-        </li>
         <li>{item(service)}</li>
       </ul>
     </nav>

@@ -1,39 +1,29 @@
-import { Link, useRouter } from '@tanstack/react-router'
-import { Camera, Gauge, ListChecks, Pencil, RotateCw, SlidersHorizontal, Star, Wrench } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useRouter } from '@tanstack/react-router'
+import { Camera, RotateCw, Star } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
+import { SEVERITY_TONE, sortAlertsByUrgency } from '@/components/garage/MaintenanceAlertRows'
 import Modal from '@/components/garage/Modal'
 import { useGarageAlerts } from '@/components/garage/garageAlertsContext'
 import VehicleModelCanvas from '@/components/garage/VehicleModelCanvas'
 import type { CameraView, CameraViewRequest } from '@/components/garage/VehicleModelViewer'
 import VehicleThumb from '@/components/garage/VehicleThumb'
 import { paintColorFromName, specForVehicle } from '@/data/vehicleModels'
-import {
-  actionableAlerts,
-  computeMaintenanceAlerts,
-} from '@/lib/maintenanceAlerts'
+import { computeMaintenanceAlerts } from '@/lib/maintenanceAlerts'
 import { formatMiles } from '@/lib/format'
 import type { VehicleDetail } from '@/lib/vehicleTypes'
-import { updateVehicleMileage } from '@/server/vehicles'
+import { setVehicleFavorite, updateVehicleMileage } from '@/server/vehicles'
 
-const MAX_PHOTOS = 12
-
-const VIEWS: { side: CameraView; label: string; name: string }[] = [
-  { side: 'left', label: 'L', name: 'Left side' },
-  { side: 'right', label: 'R', name: 'Right side' },
-  { side: 'front', label: 'F', name: 'Front' },
-  { side: 'back', label: 'B', name: 'Back' },
+const VIEWS: { side: CameraView; name: string }[] = [
+  { side: 'left', name: 'Left' },
+  { side: 'right', name: 'Right' },
+  { side: 'front', name: 'Front' },
+  { side: 'back', name: 'Rear' },
 ]
 
-/** Fades the car's edges into the page so it reads as standing on it, not boxed in a frame. */
-const STAGE_FADE = {
-  maskImage: 'radial-gradient(ellipse 62% 56% at 50% 54%, #000 52%, transparent 100%)',
-  WebkitMaskImage: 'radial-gradient(ellipse 62% 56% at 50% 54%, #000 52%, transparent 100%)',
-}
-
 /**
- * The top of a car's page: the car itself, large and free-standing with view buttons, its key
- * numbers, and beside it the four things you most often do plus the car's identifying details.
+ * The top of a car's page: name and actions, the car itself, and beside it the odometer and
+ * everything due for this car, each with its Log button.
  */
 export default function VehicleHero({
   vehicle,
@@ -57,9 +47,8 @@ export default function VehicleHero({
 
   const title = `${vehicle.year} ${vehicle.make} ${vehicle.model}`
   const photoCount = vehicle.assets.filter((asset) => asset.kind === 'image').length
-  const openItems = vehicle.projectItems.filter((item) => !item.done).length
 
-  const serviceStatus = useMemo(() => {
+  const dueAlerts = useMemo(() => {
     const summary = {
       id: vehicle.id,
       make: vehicle.make,
@@ -74,41 +63,30 @@ export default function VehicleHero({
       tags: vehicle.tags,
       maintenanceCount: vehicle.maintenance.length,
     }
-    const alerts = actionableAlerts(
+    return sortAlertsByUrgency(
       computeMaintenanceAlerts([summary], { [vehicle.id]: vehicle.maintenance }),
     )
-    return alerts[0] ?? null
   }, [vehicle])
 
-  const statusLabel =
-    serviceStatus?.severity === 'overdue'
-      ? 'Service overdue'
-      : serviceStatus?.severity === 'due-soon'
-        ? 'Service due soon'
-        : null
-
-  const statusClass = serviceStatus?.severity === 'overdue' ? 'badge-danger' : 'badge-warning'
-  const doneItems = vehicle.projectItems.length - openItems
-
-  const subtitle = [vehicle.trim, vehicle.color, vehicle.transmission].filter(Boolean).join(' · ')
-  const eyebrow = [vehicle.bodyStyle, vehicle.drivetrain].filter(Boolean).join(' · ') || 'Vehicle'
-
-  const stats: { label: string; value: string; unit?: string }[] = []
-  if (vehicle.engineSize || vehicle.engineType) {
-    stats.push({ label: 'Engine', value: vehicle.engineSize ?? vehicle.engineType ?? '', unit: vehicle.engineSize ? (vehicle.engineType ?? undefined) : undefined })
-  }
-  if (vehicle.transmission) stats.push({ label: 'Gearbox', value: vehicle.transmission })
-  if (vehicle.drivetrain) stats.push({ label: 'Drive', value: vehicle.drivetrain })
-  if (vehicle.mpgCity || vehicle.mpgHighway) {
-    stats.push({ label: 'MPG', value: `${vehicle.mpgCity ?? '—'}/${vehicle.mpgHighway ?? '—'}`, unit: 'city/hwy' })
-  } else if (vehicle.fuelType) {
-    stats.push({ label: 'Fuel', value: vehicle.fuelType })
-  }
+  const facts = [
+    vehicle.engineSize ?? vehicle.engineType,
+    vehicle.transmission,
+    vehicle.drivetrain,
+    vehicle.mpgCity || vehicle.mpgHighway
+      ? `${vehicle.mpgCity ?? '—'}/${vehicle.mpgHighway ?? '—'} mpg`
+      : vehicle.fuelType,
+  ].filter(Boolean)
+  const paint = paintColorFromName(vehicle.color)
 
   function openMileage() {
     setMileageValue(String(vehicle.mileage))
     setMileageError(null)
     setMileageOpen(true)
+  }
+
+  async function toggleFavorite() {
+    await setVehicleFavorite({ data: { id: vehicle.id, isFavorite: !vehicle.isFavorite } })
+    await router.invalidate()
   }
 
   async function saveMileage() {
@@ -139,213 +117,131 @@ export default function VehicleHero({
 
   return (
     <>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="relative overflow-hidden" aria-label={title}>
-          <p
-            aria-hidden
-            className="pointer-events-none absolute -top-6 right-0 select-none font-packaging text-[9rem] leading-none text-white/[0.03] sm:text-[13rem] lg:text-[16rem]"
-          >
-            {vehicle.make.toUpperCase()}
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="t-h1">{title}</h1>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-3">
+            {paint ? (
+              <i className="h-1.5 w-3 shrink-0 rounded-[2px] ring-1 ring-line-strong" style={{ background: paint }} aria-hidden />
+            ) : null}
+            {[vehicle.trim, vehicle.color].filter(Boolean).join(' · ')}
+            {vehicle.licensePlate ? (
+              <span className="font-mono text-[13px] tracking-wide text-fg-2">{vehicle.licensePlate}</span>
+            ) : null}
           </p>
+        </div>
+        <button
+          type="button"
+          className={`icon-btn ${vehicle.isFavorite ? '' : 'text-fg-3'}`}
+          aria-label={vehicle.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          aria-pressed={vehicle.isFavorite}
+          onClick={() => void toggleFavorite()}
+        >
+          <Star className={vehicle.isFavorite ? 'fill-favorite text-favorite' : ''} />
+        </button>
+        {onEdit ? (
+          <button type="button" onClick={onEdit} className="btn">
+            Edit
+          </button>
+        ) : null}
+        {onLogService ? (
+          <button type="button" onClick={onLogService} className="btn-primary">
+            Log service
+          </button>
+        ) : null}
+      </div>
 
-          <div className="relative z-10 flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="eyebrow">{eyebrow}</p>
-              <h1 className="t-display mt-2">{title}</h1>
-              {subtitle ? <p className="mt-1.5 text-[15px] text-fg-2">{subtitle}</p> : null}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {statusLabel ? (
-                  <span className={`badge badge-dot ${statusClass}`} title={serviceStatus?.detail}>
-                    {statusLabel}
-                  </span>
-                ) : (
-                  <span className="badge badge-dot badge-success">Service current</span>
-                )}
-                {vehicle.isFavorite ? <span className="badge"><Star className="fill-favorite text-favorite" />Favorite</span> : null}
-                {vehicle.isProject ? (
-                  <span className="badge badge-accent">
-                    Project{vehicle.projectItems.length ? ` ${doneItems}/${vehicle.projectItems.length}` : ''}
-                  </span>
-                ) : null}
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {spec ? (
-                  <>
-                    <div className="segmented" role="group" aria-label="Camera view">
-                      {VIEWS.map((option) => (
-                        <button
-                          key={option.side}
-                          type="button"
-                          aria-label={`${option.name} view`}
-                          aria-pressed={view?.side === option.side}
-                          onClick={() => setView({ side: option.side, at: Date.now() })}
-                          className="w-9 justify-center !px-0 font-semibold"
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section
+          className="card relative min-h-64 overflow-hidden bg-[radial-gradient(ellipse_70%_70%_at_50%_45%,#20242a,var(--color-surface)_75%)] sm:min-h-80"
+          aria-label={`${title} model`}
+        >
+          <div className="absolute inset-0">
+            {spec ? (
+              <VehicleModelCanvas spec={spec} color={paint} view={view} showControls={false} className="size-full" />
+            ) : (
+              <VehicleThumb src={vehicle.imageUrl} alt={title} className="size-full bg-transparent" iconClassName="size-14" />
+            )}
+          </div>
+          <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-2">
+            {spec ? (
+              <>
+                <div className="segmented" role="group" aria-label="Camera view">
+                  {VIEWS.map((option) => (
                     <button
+                      key={option.side}
                       type="button"
-                      aria-label="Spin the car"
-                      aria-pressed={view === null}
-                      onClick={() => setView(null)}
-                      className={`btn btn-sm ${view === null ? '!border-accent-line !bg-accent-soft !text-accent-fg' : ''}`}
+                      aria-pressed={view?.side === option.side}
+                      onClick={() => setView({ side: option.side, at: Date.now() })}
                     >
-                      <RotateCw />
-                      Spin
+                      {option.name}
                     </button>
-                  </>
-                ) : null}
-                {photoCount > 0 ? (
-                  <Link
-                    to="/vehicles/$vehicleId"
-                    params={{ vehicleId: vehicle.id }}
-                    search={{ tab: 'media' }}
-                    className="btn btn-sm"
-                  >
-                    {photoCount} {photoCount === 1 ? 'photo' : 'photos'}
-                  </Link>
-                ) : null}
-              </div>
-            </div>
-            {onEdit ? (
-              <button
-                type="button"
-                onClick={onEdit}
-                aria-label="Edit vehicle"
-                className="btn btn-icon"
-              >
-                <Pencil />
+                  ))}
+                  <button type="button" aria-pressed={view === null} onClick={() => setView(null)}>
+                    <RotateCw className="size-3.5" />
+                    Spin
+                  </button>
+                </div>
+              </>
+            ) : null}
+            <span className="flex-1" />
+            {onManageMedia ? (
+              <button type="button" onClick={onManageMedia} className="btn btn-sm">
+                <Camera />
+                {photoCount ? `${photoCount} photo${photoCount === 1 ? '' : 's'}` : 'Add photos'}
               </button>
             ) : null}
           </div>
-
-          <div className="relative -mt-2 h-64 sm:h-80 lg:-mt-28 lg:ml-[18%] lg:h-[24rem]" style={STAGE_FADE}>
-            {spec ? (
-              <VehicleModelCanvas
-                spec={spec}
-                color={paintColorFromName(vehicle.color)}
-                view={view}
-                showControls={false}
-                className="h-full"
-              />
-            ) : (
-              <VehicleThumb src={vehicle.imageUrl} alt={title} className="h-full bg-transparent" iconClassName="size-14" />
-            )}
-          </div>
-
-          <div className="card relative z-10 grid grid-cols-2 gap-x-4 gap-y-4 px-5 py-4 sm:grid-cols-3 lg:grid-cols-5">
-            <div>
-              <p className="eyebrow">Odometer</p>
-              <p className="mt-1 flex items-baseline gap-1.5 text-lg font-semibold tabular-nums">
-                {vehicle.mileage.toLocaleString()}
-                <span className="text-xs font-normal text-garage-muted">mi</span>
-                <button
-                  type="button"
-                  className="ml-0.5 grid size-7 place-items-center self-center rounded-sm text-fg-3 transition hover:bg-raised hover:text-fg"
-                  aria-label="Update odometer"
-                  onClick={openMileage}
-                >
-                  <Pencil className="size-3.5" />
-                </button>
-              </p>
-            </div>
-            {stats.slice(0, 4).map((stat) => (
-              <div key={stat.label} className="min-w-0">
-                <p className="eyebrow">{stat.label}</p>
-                <p className="mt-1 truncate text-lg font-semibold">
-                  {stat.value}
-                  {stat.unit ? <span className="ml-1.5 text-xs font-normal text-garage-muted">{stat.unit}</span> : null}
-                </p>
-              </div>
-            ))}
-          </div>
         </section>
 
-        <div className="flex flex-col gap-5">
-          <section className="card p-4 sm:p-5">
-            <h2 className="t-title mb-3">Quick actions</h2>
-            <div className="grid grid-cols-2 gap-2.5">
-              {onLogService ? (
-                <ActionTile
-                  primary
-                  icon={<Wrench className="size-5" />}
-                  title="Log service"
-                  hint={serviceStatus ? serviceStatus.title : `${vehicle.maintenance.length} on record`}
-                  onClick={onLogService}
-                />
-              ) : null}
-              <ActionTile
-                icon={<Gauge className="size-5" />}
-                title="Update mileage"
-                hint={`Last: ${formatMiles(vehicle.mileage)}`}
-                onClick={openMileage}
-              />
-              {onManageMedia ? (
-                <ActionTile
-                  icon={<Camera className="size-5" />}
-                  title="Add photos"
-                  hint={`${photoCount} of ${MAX_PHOTOS} used`}
-                  onClick={onManageMedia}
-                />
-              ) : null}
-              {vehicle.isProject ? (
-                <ActionTile
-                  icon={<ListChecks className="size-5" />}
-                  title="Add part / to-do"
-                  hint={openItems === 1 ? '1 open on the list' : `${openItems} open on the list`}
-                  to={{ vehicleId: vehicle.id, tab: 'project' }}
-                />
-              ) : onEdit ? (
-                <ActionTile
-                  icon={<SlidersHorizontal className="size-5" />}
-                  title="Edit details"
-                  hint="Specs, plate and notes"
-                  onClick={onEdit}
-                />
-              ) : null}
+        <section className="card flex flex-col" aria-label="Odometer and due service">
+          <div className="flex items-center gap-3 border-b border-line-subtle px-5 py-4">
+            <div className="min-w-0 flex-1">
+              <p className="t-meta">Odometer</p>
+              <p className="mt-0.5 text-[22px] font-semibold tabular-nums">{formatMiles(vehicle.mileage)}</p>
             </div>
-          </section>
-
-          <section className="card p-4 sm:p-5">
-            <h2 className="t-title mb-3">At a glance</h2>
-            <div className="flex flex-col gap-2.5">
-              <GlanceRow label="Plate & VIN" value={<span className="font-mono text-[13px] tracking-wide text-fg-2">{vehicle.vin ?? 'No VIN yet'}</span>}>
-                {vehicle.licensePlate ? (
-                  <LicensePlate value={vehicle.licensePlate} />
-                ) : onEdit ? (
-                  <button type="button" onClick={onEdit} className="btn-ghost btn-sm">
-                    Add plate
-                  </button>
-                ) : null}
-              </GlanceRow>
-              <GlanceRow label="Build" value={vehicle.bodyStyle ?? vehicle.trim ?? '—'}>
-                {[
-                  vehicle.seatingCapacity ? `${vehicle.seatingCapacity} seats` : null,
-                  vehicle.fuelType,
-                  vehicle.color,
-                ]
-                  .filter((pill): pill is string => Boolean(pill))
-                  .map((pill) => (
-                    <Pill key={pill}>{pill}</Pill>
-                  ))}
-              </GlanceRow>
-              {vehicle.purchaseDate || vehicle.titleStatus ? (
-                <GlanceRow
-                  label={vehicle.purchaseDate ? 'Owned since' : 'Title'}
-                  value={
-                    vehicle.purchaseDate
-                      ? new Date(vehicle.purchaseDate).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
-                      : (vehicle.titleStatus ?? '')
-                  }
-                >
-                  {vehicle.purchaseDate && vehicle.titleStatus ? <Pill>{vehicle.titleStatus} title</Pill> : null}
-                </GlanceRow>
-              ) : null}
-            </div>
-          </section>
-        </div>
+            <button type="button" className="btn" onClick={openMileage}>
+              Update
+            </button>
+          </div>
+          {dueAlerts.length > 0 ? (
+            <ul className="divide-y divide-line-subtle border-b border-line-subtle">
+              {dueAlerts.map((alert) => (
+                <li key={alert.id} className="flex items-center gap-3 px-5 py-3">
+                  <span
+                    className={`status-dot ${alert.severity === 'missing' ? 'border-[1.5px] border-info bg-transparent' : `status-dot-${SEVERITY_TONE[alert.severity]}`}`}
+                    aria-hidden
+                  />
+                  <p className="min-w-0 flex-1 truncate text-sm">
+                    <span className="font-medium">{alert.service}</span>
+                    <span
+                      className={
+                        alert.severity === 'overdue'
+                          ? 'text-danger-fg'
+                          : alert.severity === 'due-soon'
+                            ? 'text-warning-fg'
+                            : 'text-fg-3'
+                      }
+                    >
+                      {' '}
+                      · {alert.severity === 'missing' ? 'never logged' : alert.detail}
+                    </span>
+                  </p>
+                  {onLogService ? (
+                    <button type="button" className="btn btn-sm" onClick={onLogService}>
+                      {alert.severity === 'missing' ? 'Add' : 'Log'}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="border-b border-line-subtle px-5 py-3 text-sm text-fg-3">Nothing due.</p>
+          )}
+          {facts.length > 0 ? (
+            <p className="px-5 py-3 text-[13px] text-fg-3">{facts.join(' · ')}</p>
+          ) : null}
+        </section>
       </div>
 
       <Modal
@@ -386,77 +282,5 @@ export default function VehicleHero({
         </div>
       </Modal>
     </>
-  )
-}
-
-function ActionTile({
-  icon,
-  title,
-  hint,
-  primary,
-  onClick,
-  to,
-}: {
-  icon: ReactNode
-  title: string
-  hint: string
-  primary?: boolean
-  onClick?: () => void
-  to?: { vehicleId: string; tab: 'project' }
-}) {
-  const className = `flex min-h-24 flex-col justify-between gap-3 rounded-md border p-3.5 text-left transition ${
-    primary
-      ? 'border-transparent bg-accent text-accent-ink shadow-[0_4px_12px_-4px_rgb(77_141_255/0.5)] hover:bg-accent-hover'
-      : 'border-line-subtle bg-raised text-fg hover:border-line-strong hover:bg-overlay'
-  }`
-  const body = (
-    <>
-      {icon}
-      <span>
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className={`mt-0.5 block truncate text-xs ${primary ? 'text-accent-ink/70' : 'text-fg-3'}`}>{hint}</span>
-      </span>
-    </>
-  )
-  if (to) {
-    return (
-      <Link to="/vehicles/$vehicleId" params={{ vehicleId: to.vehicleId }} search={{ tab: to.tab }} className={className}>
-        {body}
-      </Link>
-    )
-  }
-  return (
-    <button type="button" onClick={onClick} className={className}>
-      {body}
-    </button>
-  )
-}
-
-function GlanceRow({ label, value, children }: { label: string; value: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-line-subtle bg-raised px-3.5 py-3">
-      <div className="min-w-0">
-        <p className="text-xs text-fg-3">{label}</p>
-        <div className="mt-0.5 truncate text-sm font-medium">{value}</div>
-      </div>
-      {children ? <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{children}</div> : null}
-    </div>
-  )
-}
-
-function Pill({ children }: { children: ReactNode }) {
-  return (
-    <span className="badge badge-outline">
-      {children}
-    </span>
-  )
-}
-
-/** The plate drawn as a small plate: the detail that makes the page feel like your car. */
-function LicensePlate({ value }: { value: string }) {
-  return (
-    <span className="plate">
-      {value}
-    </span>
   )
 }

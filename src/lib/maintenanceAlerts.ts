@@ -7,7 +7,10 @@ export type MaintenanceAlert = {
   vehicleId: string
   vehicleLabel: string
   severity: AlertSeverity
+  /** The service itself, e.g. "Oil change", without the severity wording. */
+  service: string
   title: string
+  /** Short, scannable delta: "1,200 mi over", "Due in 9 days". */
   detail: string
 }
 
@@ -88,8 +91,9 @@ function explicitDueAlerts(
           vehicleId: vehicle.id,
           vehicleLabel: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
           severity: 'overdue',
+          service: record.type,
           title: `${record.type} overdue`,
-          detail: `Scheduled for ${due.toLocaleDateString()} (${Math.abs(remaining)} days ago).`,
+          detail: `${plural(Math.abs(remaining), 'day')} late`,
         })
       } else if (remaining <= 30) {
         alerts.push({
@@ -97,8 +101,9 @@ function explicitDueAlerts(
           vehicleId: vehicle.id,
           vehicleLabel: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
           severity: 'due-soon',
+          service: record.type,
           title: `${record.type} due soon`,
-          detail: `Due ${due.toLocaleDateString()} (${remaining} days).`,
+          detail: dueIn(remaining),
         })
       }
     }
@@ -110,8 +115,9 @@ function explicitDueAlerts(
           vehicleId: vehicle.id,
           vehicleLabel: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
           severity: 'overdue',
+          service: record.type,
           title: `${record.type} overdue`,
-          detail: `Due at ${record.nextDueMileage.toLocaleString()} mi — currently ${vehicle.mileage.toLocaleString()} mi.`,
+          detail: remaining === 0 ? 'Due now' : `${(-remaining).toLocaleString()} mi over`,
         })
       } else if (remaining <= 500) {
         alerts.push({
@@ -119,8 +125,9 @@ function explicitDueAlerts(
           vehicleId: vehicle.id,
           vehicleLabel: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
           severity: 'due-soon',
+          service: record.type,
           title: `${record.type} due soon`,
-          detail: `${remaining.toLocaleString()} miles until ${record.nextDueMileage.toLocaleString()} mi.`,
+          detail: `${remaining.toLocaleString()} mi left`,
         })
       }
     }
@@ -143,8 +150,9 @@ function intervalAlert(
       vehicleId: vehicle.id,
       vehicleLabel: label,
       severity: 'missing',
+      service: rule.title,
       title: `No ${rule.title.toLowerCase()} on record`,
-      detail: `Add a ${rule.title.toLowerCase()} so Garage can track the next interval.`,
+      detail: 'Log one to start tracking',
     }
   }
 
@@ -159,8 +167,9 @@ function intervalAlert(
       vehicleId: vehicle.id,
       vehicleLabel: label,
       severity: 'overdue',
+      service: rule.title,
       title: `${rule.title} overdue`,
-      detail: `Last ${rule.title.toLowerCase()} ${elapsedDays} days ago (${lastDate.toLocaleDateString()}).`,
+      detail: `${plural(elapsedDays - rule.days, 'day')} late`,
     }
   }
 
@@ -174,8 +183,12 @@ function intervalAlert(
       vehicleId: vehicle.id,
       vehicleLabel: label,
       severity: 'overdue',
+      service: rule.title,
       title: `${rule.title} overdue`,
-      detail: `${elapsedMiles.toLocaleString()} miles since last ${rule.title.toLowerCase()} (interval ${rule.miles.toLocaleString()} mi).`,
+      detail:
+        elapsedMiles === rule.miles
+          ? 'Due now'
+          : `${(elapsedMiles - rule.miles).toLocaleString()} mi over`,
     }
   }
 
@@ -185,8 +198,9 @@ function intervalAlert(
       vehicleId: vehicle.id,
       vehicleLabel: label,
       severity: 'due-soon',
+      service: rule.title,
       title: `${rule.title} due soon`,
-      detail: `${rule.days - elapsedDays} days left in the ${rule.days}-day interval.`,
+      detail: dueIn(rule.days - elapsedDays),
     }
   }
 
@@ -201,8 +215,9 @@ function intervalAlert(
       vehicleId: vehicle.id,
       vehicleLabel: label,
       severity: 'due-soon',
+      service: rule.title,
       title: `${rule.title} due soon`,
-      detail: `${remaining.toLocaleString()} miles left in the ${rule.miles.toLocaleString()}-mile interval.`,
+      detail: `${remaining.toLocaleString()} mi left`,
     }
   }
 
@@ -245,4 +260,14 @@ export function missingIntervalServices(
   return SERVICE_RULES.filter((rule) => !latestMatching(records, rule.match)).map(
     (rule) => rule.title.toLowerCase(),
   )
+}
+
+function plural(count: number, unit: string) {
+  return `${count.toLocaleString()} ${unit}${count === 1 ? '' : 's'}`
+}
+
+function dueIn(days: number) {
+  if (days <= 0) return 'Due today'
+  if (days === 1) return 'Due tomorrow'
+  return `Due in ${days} days`
 }

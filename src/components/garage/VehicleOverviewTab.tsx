@@ -35,13 +35,6 @@ export default function VehicleOverviewTab({
 
   return (
     <div role="tabpanel" id="vehicle-tab-specs" aria-labelledby="tab-specs">
-      <div className="section-header">
-        <div>
-          <p className="eyebrow">Vehicle</p>
-          <h2 className="t-h3 mt-0.5">Specifications</h2>
-        </div>
-      </div>
-
       <div className="spec-layout">
         <nav className="spec-nav hide-scrollbar" aria-label="Specification sections">
           {sections.map((section) => {

@@ -45,6 +45,7 @@ export default function ProjectBoard({
 }: ProjectBoardProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = items.find((item) => item.id === selectedId) ?? null
+  const usedAreas = PROJECT_AREAS.filter((area) => itemsForArea(items, area).length > 0)
 
   const list =
     layout === 'list' ? (
@@ -73,19 +74,25 @@ export default function ProjectBoard({
         <AddItemRow allowAreaSelect onAdd={onAdd} />
       </section>
     ) : (
-      <div className="grid gap-3 p-3 sm:grid-cols-2 md:p-4 xl:grid-cols-3">
-        {PROJECT_AREAS.map((area) => (
-          <ProjectAreaSection
-            key={area}
-            area={area}
-            items={itemsForArea(items, area)}
-            onAdd={onAdd}
-            onToggle={onToggle}
-            onDelete={onDelete}
-            onReorder={onReorder}
-            onOpen={(id) => setSelectedId(id)}
-          />
-        ))}
+      <div className="p-4 md:p-5">
+        {usedAreas.length === 0 ? (
+          <p className="mb-3 text-sm text-fg-3">Nothing on the list yet.</p>
+        ) : (
+          <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+            {usedAreas.map((area) => (
+              <ProjectAreaSection
+                key={area}
+                area={area}
+                items={itemsForArea(items, area)}
+                onToggle={onToggle}
+                onDelete={onDelete}
+                onReorder={onReorder}
+                onOpen={(id) => setSelectedId(id)}
+              />
+            ))}
+          </div>
+        )}
+        <AddItemRow allowAreaSelect onAdd={onAdd} />
       </div>
     )
 
@@ -105,7 +112,6 @@ export default function ProjectBoard({
 function ProjectAreaSection({
   area,
   items,
-  onAdd,
   onToggle,
   onDelete,
   onReorder,
@@ -113,23 +119,20 @@ function ProjectAreaSection({
 }: {
   area: ProjectArea
   items: ProjectItem[]
-  onAdd: ProjectBoardProps['onAdd']
   onToggle: ProjectBoardProps['onToggle']
   onDelete: ProjectBoardProps['onDelete']
   onReorder: ProjectBoardProps['onReorder']
   onOpen: (id: string) => void
 }) {
-  const openCount = items.filter((item) => !item.done).length
+  const doneCount = items.filter((item) => item.done).length
 
   return (
-    <section className="flex min-w-0 flex-col rounded-md border border-line-subtle bg-raised/50 p-3">
-      <div className="flex items-baseline justify-between gap-3 px-1">
-        <h3 className="eyebrow">{PROJECT_AREA_LABELS[area]}</h3>
-        <span className="text-xs tabular-nums text-fg-3">
-          {items.length ? `${items.length - openCount}/${items.length}` : 'Empty'}
-        </span>
+    <section className="min-w-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-xs font-semibold text-fg-3">{PROJECT_AREA_LABELS[area]}</h3>
+        {doneCount ? <span className="text-xs tabular-nums text-fg-3">{doneCount} done</span> : null}
       </div>
-      <ul className="mt-2 space-y-0.5">
+      <ul className="mt-1.5 -mx-2 space-y-0.5">
         {items.map((item, index, list) => (
           <ProjectItemRow
             key={item.id}
@@ -145,7 +148,6 @@ function ProjectAreaSection({
           />
         ))}
       </ul>
-      <AddItemRow area={area} onAdd={onAdd} />
     </section>
   )
 }
@@ -340,7 +342,7 @@ function AddItemRow({
       <div className="flex flex-wrap gap-2">
         {allowAreaSelect ? (
           <select
-            className="field w-auto"
+            className="field w-auto max-sm:flex-1"
             value={selectedArea}
             onChange={(event) => setSelectedArea(event.target.value as ProjectArea)}
             disabled={pending}
@@ -354,7 +356,7 @@ function AddItemRow({
           </select>
         ) : null}
         <input
-          className="field min-w-0 flex-1"
+          className={`field min-w-0 flex-1 ${allowAreaSelect ? 'order-first basis-full sm:order-none sm:basis-0' : ''}`}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder={

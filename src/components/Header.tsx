@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { CarFront, Plus } from 'lucide-react'
 
 import CommandBar from '@/components/garage/CommandBar'
-import GarageAlertsMenu from '@/components/garage/GarageAlertsMenu'
 import GarageAppNav from '@/components/garage/GarageAppNav'
 import HeaderUser from '@/integrations/clerk/header-user'
 
@@ -18,21 +17,17 @@ export default function Header() {
             <span className="grid size-7 place-items-center rounded-[7px] bg-accent text-accent-ink">
               <CarFront className="size-4" />
             </span>
-            <span className="leading-tight">
-              <span className="block text-base font-bold tracking-tight">Garage</span>
-              <span className="hidden text-xs text-fg-3 sm:block">bartonhome.dev</span>
-            </span>
+            <span className="text-base font-bold tracking-tight">Garage</span>
           </Link>
           {userId ? <GarageAppNav variant="header" /> : null}
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
             {userId ? <CommandBar /> : null}
             {userId ? (
-              <Link to="/" search={{ add: true }} className="btn-primary hidden md:inline-flex">
+              <Link to="/" search={{ add: true }} className="btn hidden md:inline-flex">
                 <Plus />
                 Add vehicle
               </Link>
             ) : null}
-            {userId ? <GarageAlertsMenu /> : null}
             <HeaderUser />
           </div>
         </div>

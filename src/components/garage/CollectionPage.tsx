@@ -1,10 +1,10 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { CarFront, Plus, Search, Star, Wrench } from 'lucide-react'
+import { Plus, Star, X } from 'lucide-react'
 import { useMemo } from 'react'
 
 import Drawer from '@/components/garage/Drawer'
 import { useGarageAlerts } from '@/components/garage/garageAlertsContext'
-import MaintenanceAlertRows, {
+import {
   SEVERITY_TONE,
   sortAlertsByUrgency,
 } from '@/components/garage/MaintenanceAlertRows'
@@ -12,16 +12,9 @@ import PageShell from '@/components/garage/PageShell'
 import VehicleForm from '@/components/garage/VehicleForm'
 import VehicleModelCanvas from '@/components/garage/VehicleModelCanvas'
 import { FEATURED_MODEL, paintColorFromName, specForVehicle } from '@/data/vehicleModels'
-import {
-  filterVehicles,
-  uniqueVehicleTags,
-  type CollectionFilters,
-} from '@/lib/collectionFilters'
+import { filterVehicles, type CollectionFilters } from '@/lib/collectionFilters'
 import { formatMiles } from '@/lib/format'
-import {
-  actionableAlerts,
-  type MaintenanceAlert,
-} from '@/lib/maintenanceAlerts'
+import type { MaintenanceAlert } from '@/lib/maintenanceAlerts'
 import type { VehicleInput, VehicleSummary } from '@/lib/vehicleTypes'
 import { createVehicle, setVehicleFavorite } from '@/server/vehicles'
 
@@ -50,7 +43,6 @@ export default function CollectionPage({
     () => filterVehicles(vehicles, filters),
     [vehicles, filters],
   )
-  const tags = useMemo(() => uniqueVehicleTags(vehicles), [vehicles])
 
   async function toggleFavorite(vehicle: VehicleSummary) {
     await setVehicleFavorite({
@@ -82,161 +74,64 @@ export default function CollectionPage({
     )
   }
 
-  const counts = {
-    favorite: vehicles.filter((vehicle) => vehicle.isFavorite).length,
-    project: vehicles.filter((vehicle) => vehicle.isProject).length,
-  }
-  const filtering =
-    Boolean(filters.query.trim()) ||
-    filters.favorite ||
-    filters.project ||
-    Boolean(filters.tag)
-  const due = actionableAlerts(alerts)
+  const clearFilters = () =>
+    onFiltersChange({ query: '', favorite: false, project: false, tag: undefined })
+  const query = filters.query.trim()
+  const filterLabel = query
+    ? `\u201c${query}\u201d`
+    : filters.tag
+      ? `#${filters.tag}`
+      : filters.favorite
+        ? 'Favorites'
+        : filters.project
+          ? 'Projects'
+          : null
   const alertsByVehicle = groupAlerts(alerts)
   const ordered = [...visible].sort(
-    (a, b) => urgency(alertsByVehicle.get(a.id)) - urgency(alertsByVehicle.get(b.id)),
+    (a, b) =>
+      Number(b.isFavorite) - Number(a.isFavorite) ||
+      `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`),
   )
   const [featured, ...rest] = ordered
-  const combinedMiles = vehicles.reduce((sum, vehicle) => sum + vehicle.mileage, 0)
 
   return (
     <PageShell>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">Your garage</p>
-          <h1 className="t-h1 mt-1">Collection</h1>
-          <p className="t-meta mt-1">
-            {vehicles.length} vehicle{vehicles.length === 1 ? '' : 's'}
-            {counts.project ? ` · ${counts.project} active project${counts.project === 1 ? '' : 's'}` : ''}
-            {` · ${combinedMiles.toLocaleString()} mi combined`}
-          </p>
+      <h1 className="sr-only">Collection</h1>
+      {filterLabel ? (
+        <button type="button" className="chip" aria-pressed aria-label="Clear filter" onClick={clearFilters}>
+          {filterLabel}
+          <X />
+        </button>
+      ) : null}
+
+      {featured == null ? (
+        <div className="card px-6 py-10 text-center">
+          <p className="t-title">No vehicles match</p>
+          <button type="button" className="btn mt-5" onClick={clearFilters}>
+            Show all
+          </button>
         </div>
-        <div className="hidden gap-2 md:flex">
-          <Link to="/service" search={{ log: true }} className="btn">
-            <Wrench />
-            Log service
-          </Link>
-        </div>
-      </div>
-
-      <AttentionBanner alerts={due} />
-
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-8">
-        <section aria-label="Vehicles" className="min-w-0 space-y-5">
-          <div className="space-y-3">
-            <label className="field-icon md:max-w-md">
-              <Search />
-              <span className="sr-only">Filter vehicles</span>
-              <input
-                className="field"
-                value={filters.query}
-                onChange={(event) =>
-                  onFiltersChange({ ...filters, query: event.target.value })
-                }
-                placeholder="Filter by year, make, model, tag…"
-              />
-            </label>
-            <div className="chip-row -mr-4 md:mr-0 md:flex-wrap" role="group" aria-label="Filters">
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={!filtering}
-                onClick={() => onFiltersChange({ query: '', favorite: false, project: false, tag: undefined })}
-              >
-                All <span className="count">{vehicles.length}</span>
-              </button>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={filters.favorite}
-                onClick={() => onFiltersChange({ ...filters, favorite: !filters.favorite })}
-              >
-                <Star className="fill-favorite text-favorite" /> Favorites{' '}
-                <span className="count">{counts.favorite}</span>
-              </button>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={filters.project}
-                onClick={() => onFiltersChange({ ...filters, project: !filters.project })}
-              >
-                Projects <span className="count">{counts.project}</span>
-              </button>
-              {tags.length > 0 ? <span className="chip-divider" aria-hidden /> : null}
-              {tags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  className="chip chip-tag"
-                  aria-pressed={filters.tag === tag}
-                  onClick={() =>
-                    onFiltersChange({
-                      ...filters,
-                      tag: filters.tag === tag ? undefined : tag,
-                    })
-                  }
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {featured == null ? (
-            <div className="card px-6 py-10 text-center">
-              <p className="t-title">No vehicles match</p>
-              <p className="t-meta mt-1">Try a different search or clear the filters.</p>
-              <button
-                type="button"
-                className="btn mt-5"
-                onClick={() => onFiltersChange({ query: '', favorite: false, project: false, tag: undefined })}
-              >
-                Clear filters
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 md:gap-5">
-              <VehicleCard
-                vehicle={featured}
-                alerts={alertsByVehicle.get(featured.id)}
-                featured
-                onToggleFavorite={() => void toggleFavorite(featured)}
-              />
+      ) : (
+        <div className="space-y-4">
+          <VehicleCard
+            vehicle={featured}
+            alert={dueAlert(alertsByVehicle.get(featured.id))}
+            onToggleFavorite={() => void toggleFavorite(featured)}
+          />
+          {rest.length > 0 ? (
+            <ul className="card divide-y divide-line-subtle" aria-label="More vehicles">
               {rest.map((vehicle) => (
-                <VehicleCard
+                <VehicleRow
                   key={vehicle.id}
                   vehicle={vehicle}
-                  alerts={alertsByVehicle.get(vehicle.id)}
+                  alert={dueAlert(alertsByVehicle.get(vehicle.id))}
                   onToggleFavorite={() => void toggleFavorite(vehicle)}
                 />
               ))}
-            </div>
-          )}
-        </section>
-
-        <aside id="attention" aria-label="Needs attention" className="space-y-5 xl:sticky xl:top-21">
-          <section className="card">
-            <div className="card-head">
-              <div>
-                <h2 className="t-title">Needs attention</h2>
-                <p className="t-meta">
-                  {due.length ? `${due.length} to do` : 'Service is current'}
-                  {alerts.length > due.length ? ` · ${alerts.length - due.length} need a first log` : ''}
-                </p>
-              </div>
-              <Link to="/service" className="btn-ghost btn-sm">
-                All service
-              </Link>
-            </div>
-            <div className="p-3">
-              <MaintenanceAlertRows
-                alerts={alerts}
-                emptyMessage="Nothing due. Every car is current."
-              />
-            </div>
-          </section>
-        </aside>
-      </div>
+            </ul>
+          ) : null}
+        </div>
+      )}
       <AddVehicleModal
         open={addOpen}
         onClose={onCloseAdd}
@@ -245,8 +140,6 @@ export default function CollectionPage({
     </PageShell>
   )
 }
-
-const SEVERITY_ORDER = { overdue: 0, 'due-soon': 1, missing: 2 } as const
 
 function groupAlerts(alerts: MaintenanceAlert[]) {
   const map = new Map<string, MaintenanceAlert[]>()
@@ -258,139 +151,156 @@ function groupAlerts(alerts: MaintenanceAlert[]) {
   return map
 }
 
-function urgency(alerts?: MaintenanceAlert[]) {
-  const top = alerts?.[0]
-  return top ? SEVERITY_ORDER[top.severity] : 3
+/** The one alert worth showing on a card: the most urgent overdue or due-soon item. */
+function dueAlert(alerts?: MaintenanceAlert[]) {
+  return alerts?.find((alert) => alert.severity !== 'missing') ?? null
 }
 
-function AttentionBanner({ alerts }: { alerts: MaintenanceAlert[] }) {
-  if (alerts.length === 0) return null
-  const overdue = alerts.filter((alert) => alert.severity === 'overdue').length
-  const soon = alerts.length - overdue
-  const tone = overdue ? 'danger' : 'warning'
-  return (
-    <a href="#attention" className={`attn attn-${tone} xl:hidden`}>
-      <span className={`status-dot status-dot-${tone}`} />
-      <span className="min-w-0 flex-1">
-        <span className="attn-title block">
-          {alerts.length} service{alerts.length === 1 ? '' : 's'} need attention
-        </span>
-        <span className="attn-sub block">
-          {overdue ? <b>{overdue} overdue</b> : null}
-          {overdue && soon ? ' · ' : null}
-          {soon ? (overdue ? `${soon} due soon` : <b>{soon} due soon</b>) : null}
-        </span>
-      </span>
-      <span className="btn btn-sm">Review</span>
-    </a>
-  )
-}
-
-function VehicleCard({
-  vehicle,
-  alerts,
-  featured = false,
-  onToggleFavorite,
-}: {
+type VehicleItemProps = {
   vehicle: VehicleSummary
-  alerts?: MaintenanceAlert[]
-  featured?: boolean
+  alert: MaintenanceAlert | null
   onToggleFavorite: () => void
-}) {
-  const top = alerts?.find((alert) => alert.severity !== 'missing') ?? null
-  const tone = top ? SEVERITY_TONE[top.severity] : 'success'
-  const statusLabel = top ? top.title : 'Service current'
+}
+
+/** The featured car: 3D model (or photo) beside its name, due service and punch list. */
+function VehicleCard({ vehicle, alert, onToggleFavorite }: VehicleItemProps) {
   const paint = paintColorFromName(vehicle.color)
-  const progress = vehicle.project
-  const spec = featured ? specForVehicle(vehicle) : null
-  const name = `${vehicle.make} ${vehicle.model}`
+  const spec = specForVehicle(vehicle)
 
   return (
-    <article
-      className={`card card-link relative flex min-w-0 flex-col overflow-hidden ${
-        featured ? 'md:col-span-2 md:grid md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : ''
-      }`}
-    >
-      <div
-        className={`relative aspect-video border-b border-line-subtle bg-[radial-gradient(ellipse_70%_70%_at_50%_40%,#20242a,var(--color-surface)_75%)] ${
-          featured ? 'md:aspect-auto md:min-h-72 md:border-r md:border-b-0' : ''
-        }`}
-      >
+    <article className="card card-link group relative grid min-w-0 overflow-hidden md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="relative aspect-[2/1] border-b border-line-subtle bg-[radial-gradient(ellipse_70%_70%_at_50%_40%,#20242a,var(--color-surface)_75%)] md:aspect-auto md:min-h-64 md:border-r md:border-b-0">
         {spec ? (
           <VehicleModelCanvas spec={spec} color={paint} showControls={false} className="absolute inset-0 size-full" />
         ) : vehicle.imageUrl ? (
           <img src={vehicle.imageUrl} alt="" className="absolute inset-0 size-full object-cover" />
-        ) : (
-          <div className="absolute inset-0 grid place-items-center text-fg-3">
-            <CarFront className="size-12 opacity-30" strokeWidth={1.25} />
-          </div>
-        )}
-        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-          <span className={`badge badge-${tone} badge-dot max-w-full truncate shadow-1 backdrop-blur`}>{statusLabel}</span>
-        </div>
-      </div>
-      <div className={`flex flex-1 flex-col gap-3 p-4 sm:px-5 sm:pb-5 ${featured ? 'md:justify-center md:gap-4 md:p-6' : ''}`}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="t-meta">
-              {vehicle.year}
-              {vehicle.trim ? ` · ${vehicle.trim}` : ''}
-            </p>
-            <h3 className={`truncate font-semibold leading-snug ${featured ? 'text-[1.375rem]' : 'text-base'}`}>
-              <Link
-                to="/vehicles/$vehicleId"
-                params={{ vehicleId: vehicle.id }}
-                className="after:absolute after:inset-0 after:content-['']"
-              >
-                {name}
-              </Link>
-            </h3>
-          </div>
-          <button
-            type="button"
-            className="icon-btn relative z-10 -mr-2 -mt-1"
-            aria-label={vehicle.isFavorite ? `Remove ${name} from favorites` : `Favorite ${name}`}
-            aria-pressed={vehicle.isFavorite}
-            onClick={onToggleFavorite}
-          >
-            <Star className={vehicle.isFavorite ? 'fill-favorite text-favorite' : ''} />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-fg-3">
-          {vehicle.color ? (
-            <span className="inline-flex items-center gap-1.5">
-              <i className="swatch" style={{ background: paint ?? 'transparent' }} />
-              {vehicle.color}
-            </span>
-          ) : null}
-          <span className="tabular-nums">{formatMiles(vehicle.mileage)}</span>
-          {vehicle.tags.slice(0, 2).map((tag) => (
-            <span key={tag}>#{tag}</span>
-          ))}
-        </div>
-        {progress && progress.total > 0 ? (
-          <div>
-            <div className="progress-meta">
-              <span>Project · punch list</span>
-              <strong>
-                {progress.done} / {progress.total}
-              </strong>
-            </div>
-            <div className="progress">
-              <span style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
-            </div>
-            {featured && progress.nextTitle ? (
-              <p className="t-meta mt-2">
-                Next up: <span className="text-fg-2">{progress.nextTitle}</span>
-                {progress.nextArea ? ` · ${progress.nextArea}` : ''}
-              </p>
-            ) : null}
-          </div>
-        ) : vehicle.isProject ? (
-          <p className="t-meta">Project · nothing on the punch list yet</p>
         ) : null}
       </div>
+      <div className="flex flex-col gap-4 p-4 sm:p-5 md:p-6 [&>:last-child]:md:mt-auto">
+        <VehicleTitle vehicle={vehicle} large onToggleFavorite={onToggleFavorite} />
+        {alert ? <DueLine vehicle={vehicle} alert={alert} className="border-t border-line-subtle pt-4" /> : null}
+        <PunchLine vehicle={vehicle} />
+      </div>
     </article>
+  )
+}
+
+/** Every other car: one dense row. Columns line up on desktop, stack on phones. */
+function VehicleRow({ vehicle, alert, onToggleFavorite }: VehicleItemProps) {
+  return (
+    <li className="group relative grid gap-2 px-4 py-3.5 transition-colors hover:bg-raised sm:px-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-6 md:pr-14">
+      <VehicleTitle vehicle={vehicle} inRow onToggleFavorite={onToggleFavorite} />
+      {alert ? <DueLine vehicle={vehicle} alert={alert} /> : <span className="hidden md:block" />}
+      <PunchLine vehicle={vehicle} />
+    </li>
+  )
+}
+
+function VehicleTitle({
+  vehicle,
+  large = false,
+  inRow = false,
+  onToggleFavorite,
+}: {
+  vehicle: VehicleSummary
+  large?: boolean
+  /** In a list row the star moves to the row's far right on desktop. */
+  inRow?: boolean
+  onToggleFavorite: () => void
+}) {
+  const paint = paintColorFromName(vehicle.color)
+  const name = `${vehicle.year} ${vehicle.make} ${vehicle.model}`
+  return (
+    <div className="flex min-w-0 items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <h3 className={`truncate font-semibold leading-snug ${large ? 'text-[1.375rem]' : 'text-[15px]'}`}>
+          <Link
+            to="/vehicles/$vehicleId"
+            params={{ vehicleId: vehicle.id }}
+            className="after:absolute after:inset-0 after:content-['']"
+          >
+            {name}
+          </Link>
+        </h3>
+        <p className="t-meta flex items-center gap-1.5 tabular-nums">
+          {paint ? (
+            <i
+              className="h-1.5 w-3 shrink-0 rounded-[2px] ring-1 ring-line-strong"
+              style={{ background: paint }}
+              title={vehicle.color ?? undefined}
+            />
+          ) : null}
+          {vehicle.trim ? `${vehicle.trim} · ` : ''}
+          {formatMiles(vehicle.mileage)}
+        </p>
+      </div>
+      <button
+        type="button"
+        className={`icon-btn relative z-10 -my-1 ${inRow ? 'md:absolute md:top-1/2 md:right-3 md:my-0 md:-translate-y-1/2' : ''} ${
+          vehicle.isFavorite
+            ? ''
+            : 'text-fg-disabled md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'
+        }`}
+        aria-label={vehicle.isFavorite ? `Remove ${name} from favorites` : `Favorite ${name}`}
+        aria-pressed={vehicle.isFavorite}
+        onClick={onToggleFavorite}
+      >
+        <Star className={vehicle.isFavorite ? 'fill-favorite text-favorite' : ''} />
+      </button>
+    </div>
+  )
+}
+
+function DueLine({
+  vehicle,
+  alert,
+  className = '',
+}: {
+  vehicle: VehicleSummary
+  alert: MaintenanceAlert
+  className?: string
+}) {
+  return (
+    <div className={`relative z-10 flex min-w-0 items-center gap-3 ${className}`}>
+      <span className={`status-dot status-dot-${SEVERITY_TONE[alert.severity]}`} aria-hidden />
+      <p className="min-w-0 flex-1 truncate text-sm">
+        <span className="font-medium">{alert.service}</span>
+        <span className={alert.severity === 'overdue' ? 'text-danger-fg' : 'text-warning-fg'}>
+          {' '}
+          · {alert.detail}
+        </span>
+      </p>
+      <Link
+        to="/vehicles/$vehicleId"
+        params={{ vehicleId: vehicle.id }}
+        search={{ tab: 'service', log: true }}
+        className="btn btn-sm -my-1"
+        aria-label={`Log ${alert.service} for ${vehicle.make} ${vehicle.model}`}
+      >
+        Log
+      </Link>
+    </div>
+  )
+}
+
+function PunchLine({ vehicle }: { vehicle: VehicleSummary }) {
+  const progress = vehicle.project
+  if (!progress || progress.total === 0) return null
+  return (
+    <div className="flex min-w-0 items-center gap-3 text-[13px]">
+      <p className="min-w-0 flex-1 truncate text-fg-3">
+        {progress.nextTitle ? (
+          <>
+            Next: <span className="text-fg-2">{progress.nextTitle}</span>
+          </>
+        ) : (
+          'Punch list done'
+        )}
+      </p>
+      <span className="tabular-nums text-fg-2">
+        {progress.done}/{progress.total}
+      </span>
+    </div>
   )
 }
 

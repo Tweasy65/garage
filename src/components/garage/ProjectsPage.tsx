@@ -1,5 +1,4 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { ArrowRight, StickyNote } from 'lucide-react'
 
 import PageShell from '@/components/garage/PageShell'
 import ProjectBoard from '@/components/garage/ProjectBoard'
@@ -7,7 +6,6 @@ import ProjectListLayoutToggle, {
   useProjectListLayout,
   type ProjectListLayout,
 } from '@/components/garage/ProjectListLayoutToggle'
-import VehicleThumb from '@/components/garage/VehicleThumb'
 import { openProjectCount, type ProjectArea } from '@/lib/projectItems'
 import type { ProjectBoard as ProjectBoardData } from '@/lib/vehicleTypes'
 import {
@@ -29,7 +27,6 @@ export default function ProjectsPage({ boards }: { boards: ProjectBoardData[] })
     return (
       <PageShell>
         <div className="card px-8 py-12 text-center">
-          <p className="eyebrow">Projects</p>
           <h1 className="t-h1 mt-3">No project cars yet</h1>
           <p className="t-meta mt-3">
             Edit a vehicle in Collection and check Project vehicle. Its cardboard
@@ -43,35 +40,11 @@ export default function ProjectsPage({ boards }: { boards: ProjectBoardData[] })
     )
   }
 
-  const total = boards.reduce((sum, board) => sum + board.items.length, 0)
-  const openTotal = boards.reduce(
-    (sum, board) => sum + openProjectCount(board.items),
-    0,
-  )
-
   return (
     <PageShell>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">Active builds</p>
-          <h1 className="t-h1 mt-1">Projects</h1>
-          <p className="t-meta mt-1">Punch lists for every project car, grouped by area</p>
-        </div>
+        <h1 className="t-h1">Projects</h1>
         <ProjectListLayoutToggle value={layout} onChange={setLayout} />
-      </div>
-      <div className="grid grid-cols-3 gap-3 md:max-w-xl md:gap-4">
-        <div className="stat">
-          <span className="eyebrow block">Builds</span>
-          <span className="stat-value block">{boards.length}</span>
-        </div>
-        <div className="stat">
-          <span className="eyebrow block">Open</span>
-          <span className="stat-value block">{openTotal}</span>
-        </div>
-        <div className="stat">
-          <span className="eyebrow block">Done</span>
-          <span className="stat-value block text-success-fg">{total - openTotal}</span>
-        </div>
       </div>
       <div className="space-y-6">
         {boards.map((board) => (
@@ -142,55 +115,35 @@ function ProjectVehicleCard({
   }
 
   return (
-    <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-4 border-b border-line-subtle p-4 md:px-5">
-        <VehicleThumb
-          src={board.vehicle.imageUrl}
-          alt=""
-          className="size-14 shrink-0 rounded-md"
-        />
+    <section className="card overflow-hidden" aria-label={label}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line-subtle px-4 py-4 md:px-5">
         <div className="min-w-0 flex-1 basis-56">
-          <p className="t-meta">{board.vehicle.year}{board.vehicle.trim ? ` · ${board.vehicle.trim}` : ''}</p>
-          <Link
-            to="/vehicles/$vehicleId"
-            params={{ vehicleId: board.vehicle.id }}
-            search={{ tab: 'project' }}
-            className="block truncate text-lg font-semibold leading-snug hover:text-accent-fg md:text-[1.375rem]"
-          >
-            {board.vehicle.make} {board.vehicle.model}
-          </Link>
-          <div className="mt-2 max-w-md">
-            <div className="progress-meta">
-              <span>
-                <strong>{done}</strong> of {board.items.length} done
-              </span>
-              <strong>{pct}%</strong>
-            </div>
-            <div className="progress progress-lg">
-              <span style={{ width: `${pct}%` }} />
-            </div>
+          <h2 className="truncate text-lg font-semibold leading-snug">
+            <Link
+              to="/vehicles/$vehicleId"
+              params={{ vehicleId: board.vehicle.id }}
+              search={{ tab: 'project' }}
+              className="hover:text-accent-fg"
+            >
+              {label}
+            </Link>
+          </h2>
+          <p className="t-meta">
+            {board.items.length ? `${done} of ${board.items.length} done` : 'Nothing on the list yet'}
+          </p>
+        </div>
+        {board.items.length ? (
+          <div className="progress w-40 max-sm:hidden" aria-hidden>
+            <span style={{ width: `${pct}%` }} />
           </div>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <Link
-            to="/projects/$vehicleId/cardboard"
-            params={{ vehicleId: board.vehicle.id }}
-            className="btn btn-sm"
-          >
-            <StickyNote />
-            Cardboard
-          </Link>
-          <Link
-            to="/vehicles/$vehicleId"
-            params={{ vehicleId: board.vehicle.id }}
-            search={{ tab: 'project' }}
-            className="btn-ghost btn-sm"
-            aria-label={`Open ${label}`}
-          >
-            Open
-            <ArrowRight />
-          </Link>
-        </div>
+        ) : null}
+        <Link
+          to="/projects/$vehicleId/cardboard"
+          params={{ vehicleId: board.vehicle.id }}
+          className="btn btn-sm"
+        >
+          Print cardboard
+        </Link>
       </div>
       <ProjectBoard
         items={board.items}
