@@ -4,14 +4,16 @@ import { useMemo, useState } from 'react'
 
 import { SEVERITY_TONE, sortAlertsByUrgency } from '@/components/garage/MaintenanceAlertRows'
 import Modal from '@/components/garage/Modal'
+import ServiceRowMenu from '@/components/garage/ServiceRowMenu'
 import { useGarageAlerts } from '@/components/garage/garageAlertsContext'
 import VehicleModelCanvas from '@/components/garage/VehicleModelCanvas'
 import type { CameraView, CameraViewRequest } from '@/components/garage/VehicleModelViewer'
 import VehicleThumb from '@/components/garage/VehicleThumb'
 import { paintColorFromName, specForVehicle } from '@/data/vehicleModels'
-import { computeMaintenanceAlerts } from '@/lib/maintenanceAlerts'
+import { activeSnoozes, computeMaintenanceAlerts, nextServiceDue } from '@/lib/maintenanceAlerts'
 import { formatMiles } from '@/lib/format'
 import type { VehicleDetail } from '@/lib/vehicleTypes'
+import { snoozeServiceAlert } from '@/server/maintenance'
 import { setVehicleFavorite, updateVehicleMileage } from '@/server/vehicles'
 
 const VIEWS: { side: CameraView; name: string }[] = [
@@ -48,24 +50,15 @@ export default function VehicleHero({
   const title = `${vehicle.year} ${vehicle.make} ${vehicle.model}`
   const photoCount = vehicle.assets.filter((asset) => asset.kind === 'image').length
 
-  const dueAlerts = useMemo(() => {
-    const summary = {
-      id: vehicle.id,
-      make: vehicle.make,
-      model: vehicle.model,
-      trim: vehicle.trim,
-      year: vehicle.year,
-      color: vehicle.color,
-      mileage: vehicle.mileage,
-      isProject: vehicle.isProject,
-      isFavorite: vehicle.isFavorite,
-      imageUrl: vehicle.imageUrl,
-      tags: vehicle.tags,
-      maintenanceCount: vehicle.maintenance.length,
+  const { dueAlerts, next, snoozed } = useMemo(() => {
+    const now = new Date()
+    return {
+      dueAlerts: sortAlertsByUrgency(
+        computeMaintenanceAlerts([vehicle], { [vehicle.id]: vehicle.maintenance }, now),
+      ),
+      next: nextServiceDue(vehicle, vehicle.maintenance, now),
+      snoozed: activeSnoozes(vehicle, vehicle.maintenance, now),
     }
-    return sortAlertsByUrgency(
-      computeMaintenanceAlerts([summary], { [vehicle.id]: vehicle.maintenance }),
-    )
   }, [vehicle])
 
   const facts = [
@@ -82,6 +75,12 @@ export default function VehicleHero({
     setMileageValue(String(vehicle.mileage))
     setMileageError(null)
     setMileageOpen(true)
+  }
+
+  async function unsnooze(key: string) {
+    await snoozeServiceAlert({ data: { vehicleId: vehicle.id, key, days: null } })
+    await router.invalidate()
+    await refreshAlerts()
   }
 
   async function toggleFavorite() {
@@ -232,12 +231,34 @@ export default function VehicleHero({
                       {alert.severity === 'missing' ? 'Add' : 'Log'}
                     </button>
                   ) : null}
+                  <ServiceRowMenu alert={alert} schedule={vehicle.serviceSchedule} />
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="border-b border-line-subtle px-5 py-3 text-sm text-fg-3">Nothing due.</p>
-          )}
+          ) : null}
+          {next || snoozed.length > 0 || dueAlerts.length === 0 ? (
+            <div className="space-y-1 border-b border-line-subtle px-5 py-3 text-[13px] text-fg-3">
+              {next ? (
+                <p className="truncate">
+                  Next: <span className="text-fg-2">{next.service}</span> · {lowerFirst(next.detail)}
+                </p>
+              ) : dueAlerts.length === 0 ? (
+                <p>Nothing due.</p>
+              ) : null}
+              {snoozed.map((item) => (
+                <p key={item.key} className="truncate">
+                  Snoozed: <span className="text-fg-2">{item.service}</span> until {formatShortDate(item.until)} ·{' '}
+                  <button
+                    type="button"
+                    className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg"
+                    onClick={() => void unsnooze(item.key)}
+                  >
+                    Undo
+                  </button>
+                </p>
+              ))}
+            </div>
+          ) : null}
           {facts.length > 0 ? (
             <p className="px-5 py-3 text-[13px] text-fg-3">{facts.join(' · ')}</p>
           ) : null}
@@ -283,4 +304,12 @@ export default function VehicleHero({
       </Modal>
     </>
   )
+}
+
+function lowerFirst(text: string) {
+  return text.charAt(0).toLowerCase() + text.slice(1)
+}
+
+function formatShortDate(iso: string) {
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }

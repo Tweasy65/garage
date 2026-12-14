@@ -12,6 +12,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
+import type { AlertSnoozes, ServiceSchedule } from '@/lib/maintenanceAlerts'
+
 export const vehicles = pgTable(
   'vehicles',
   {
@@ -56,6 +58,10 @@ export const vehicles = pgTable(
       .default([]),
     modelAssetId: text('model_asset_id'),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    /** Per-car service intervals that differ from the defaults (see maintenanceAlerts.ts). */
+    serviceSchedule: jsonb('service_schedule').$type<ServiceSchedule>().notNull().default({}),
+    /** Alert key → ISO time a snoozed due item comes back. */
+    alertSnoozes: jsonb('alert_snoozes').$type<AlertSnoozes>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

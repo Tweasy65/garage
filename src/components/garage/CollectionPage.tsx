@@ -178,7 +178,11 @@ function VehicleCard({ vehicle, alert, onToggleFavorite }: VehicleItemProps) {
       </div>
       <div className="flex flex-col gap-4 p-4 sm:p-5 md:p-6 [&>:last-child]:md:mt-auto">
         <VehicleTitle vehicle={vehicle} large onToggleFavorite={onToggleFavorite} />
-        {alert ? <DueLine vehicle={vehicle} alert={alert} className="border-t border-line-subtle pt-4" /> : null}
+        {alert ? (
+          <DueLine vehicle={vehicle} alert={alert} className="border-t border-line-subtle pt-4" />
+        ) : vehicle.nextService ? (
+          <NextServiceLine vehicle={vehicle} className="border-t border-line-subtle pt-4" />
+        ) : null}
         <PunchLine vehicle={vehicle} />
       </div>
     </article>
@@ -190,7 +194,13 @@ function VehicleRow({ vehicle, alert, onToggleFavorite }: VehicleItemProps) {
   return (
     <li className="group relative grid gap-2 px-4 py-3.5 transition-colors hover:bg-raised sm:px-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-6 md:pr-14">
       <VehicleTitle vehicle={vehicle} inRow onToggleFavorite={onToggleFavorite} />
-      {alert ? <DueLine vehicle={vehicle} alert={alert} /> : <span className="hidden md:block" />}
+      {alert ? (
+        <DueLine vehicle={vehicle} alert={alert} />
+      ) : vehicle.nextService ? (
+        <NextServiceLine vehicle={vehicle} />
+      ) : (
+        <span className="hidden md:block" />
+      )}
       <PunchLine vehicle={vehicle} />
     </li>
   )
@@ -280,6 +290,17 @@ function DueLine({
         Log
       </Link>
     </div>
+  )
+}
+
+/** Nothing due: when the next service comes up, quietly. */
+function NextServiceLine({ vehicle, className = '' }: { vehicle: VehicleSummary; className?: string }) {
+  const next = vehicle.nextService
+  if (!next) return null
+  return (
+    <p className={`min-w-0 truncate text-[13px] text-fg-3 ${className}`}>
+      Next: <span className="text-fg-2">{next.service}</span> · {next.detail.charAt(0).toLowerCase() + next.detail.slice(1)}
+    </p>
   )
 }
 

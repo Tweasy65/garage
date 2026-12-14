@@ -4,23 +4,36 @@ Garage evaluates due items whenever the signed-in home page loads. There is no b
 
 ## What we check today
 
-1. **Explicit due dates / mileages** on a maintenance record (`nextDueDate`, `nextDueMileage`).
-2. **Standard intervals** from the last matching record:
-   - Oil change — 5,000 miles or 180 days
-   - Tire rotation — 7,500 miles or 365 days
-   - Inspection — 365 days
-3. **Missing first log** — if a vehicle has never logged oil, tires, or inspection, the service tab (and the “Needs first log” filter) mention it so the clock can start. That is **not** an overdue badge.
+For each service a car tracks, Garage works out one due point from the latest matching record:
 
-“Due soon” is the last 500 miles or 30 days of an interval. Overdue wins over due-soon for the same service. The header bell and collection summary only count overdue and due-soon.
+1. **Explicit due date / mileage** on that record (`nextDueDate`, `nextDueMileage`) wins.
+2. Otherwise the **interval** from that record's date and odometer reading. Defaults:
+   - Oil change: 5,000 miles or 6 months
+   - Tire rotation: 7,500 miles or 12 months
+   - Inspection: 12 months
+
+   Each car can override these, or stop tracking a service, from **Schedule** on its Service tab (`vehicles.service_schedule`).
+3. **Other services** (coolant flush, belts…) are tracked only when their latest record has a next-due date or mileage.
+
+Then:
+
+- **Overdue:** past the date or at/over the mileage.
+- **Due soon:** within 30 days or 500 miles.
+- **Next:** the nearest service that isn't due yet, shown as "Next: …" on the car page and on collection rows with nothing due.
+- **Never logged:** a tracked service with no record. Listed softly so the clock can start. It is not an overdue badge.
+
+Only overdue and due-soon count toward the Service badge. Rules live in `src/lib/maintenanceAlerts.ts`; tests in `maintenanceAlerts.test.ts`.
+
+## Snoozing
+
+The "⋯" on a due row snoozes it for 2 weeks, 1 month or 3 months (`vehicles.alert_snoozes`), or stops tracking that service on the car. The car page lists active snoozes with an Undo. Logging the service clears its snooze.
 
 ## How to keep this accurate
 
 - Log services with the type dropdown (`Oil change`, not free-text nicknames) so matching stays reliable.
-- Set **next due mileage / date** on a record when you know a shop’s recommendation.
+- Set **next due mileage / date** on a record when you know a shop's recommendation.
 - Keep **odometer** current when you add a record or edit the vehicle.
 
 ## Next steps (not built yet)
 
-- Per-vehicle interval overrides (classic vs daily driver).
 - Cloudflare Cron Worker (daily) that recomputes alerts and optionally emails / pushes.
-- Reminders when odometer is updated and crosses a due mileage.

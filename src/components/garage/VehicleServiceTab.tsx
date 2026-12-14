@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import MaintenanceForm from '@/components/garage/MaintenanceForm'
 import MaintenanceList from '@/components/garage/MaintenanceList'
 import Modal from '@/components/garage/Modal'
-import { missingIntervalServices } from '@/lib/maintenanceAlerts'
+import ServiceScheduleEditor from '@/components/garage/ServiceScheduleEditor'
 import type { MaintenanceInput, VehicleDetail } from '@/lib/vehicleTypes'
 
 type VehicleServiceTabProps = {
@@ -26,15 +26,10 @@ export default function VehicleServiceTab({
   onDeleteRecord,
   onUpdateRecord,
 }: VehicleServiceTabProps) {
-  const missing = missingIntervalServices(vehicle.maintenance)
-
   return (
     <div role="tabpanel" id="vehicle-tab-service" aria-labelledby="tab-service">
       <div className="section-header">
-        <div>
-          <p className="label-caps">Service</p>
-          <h2 className="mt-1 text-base font-semibold">History</h2>
-        </div>
+        <h2 className="text-base font-semibold">Service</h2>
         <button type="button" className="btn-primary px-3 text-xs" onClick={onOpenLog}>
           <Plus className="size-3.5" />
           Log service
@@ -42,17 +37,15 @@ export default function VehicleServiceTab({
       </div>
 
       <div className="section-body space-y-5">
-        {missing.length > 0 ? (
-          <p className="text-sm text-garage-muted">
-            No {joinList(missing)} on record yet. Log one to start tracking the
-            next interval — this is not overdue.
-          </p>
-        ) : null}
-        <MaintenanceList
-          records={vehicle.maintenance}
-          onDelete={(id) => void onDeleteRecord(id)}
-          onUpdate={onUpdateRecord}
-        />
+        <ServiceScheduleEditor vehicleId={vehicle.id} schedule={vehicle.serviceSchedule} />
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">History</h3>
+          <MaintenanceList
+            records={vehicle.maintenance}
+            onDelete={(id) => void onDeleteRecord(id)}
+            onUpdate={onUpdateRecord}
+          />
+        </div>
       </div>
 
       <div className="border-t border-garage-border px-6 py-4">
@@ -81,10 +74,4 @@ export default function VehicleServiceTab({
       </Modal>
     </div>
   )
-}
-
-function joinList(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? ''
-  if (items.length === 2) return `${items[0]} or ${items[1]}`
-  return `${items.slice(0, -1).join(', ')}, or ${items[items.length - 1]}`
 }

@@ -3,7 +3,7 @@ import { and, asc, desc, eq } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { maintenanceRecords, projectItems, vehicles } from '@/db/schema'
-import { computeMaintenanceAlerts } from '@/lib/maintenanceAlerts'
+import { computeMaintenanceAlerts, nextServiceDue } from '@/lib/maintenanceAlerts'
 import type { MaintenanceAlert } from '@/lib/maintenanceAlerts'
 import { vehicleToInput } from '@/lib/vehicleFormValues'
 import { PROJECT_AREA_LABELS, parseProjectArea } from '@/lib/projectItems'
@@ -201,6 +201,8 @@ async function loadGarage(userId: string) {
       isFavorite: vehicles.isFavorite,
       imageUrl: vehicles.imageUrl,
       tags: vehicles.tags,
+      serviceSchedule: vehicles.serviceSchedule,
+      alertSnoozes: vehicles.alertSnoozes,
     })
     .from(vehicles)
     .where(eq(vehicles.userId, userId))
@@ -247,10 +249,14 @@ async function loadGarage(userId: string) {
     }
   }
 
-  const vehiclesList = rows.map((row) => ({
-    ...mapVehicleSummary(row, recordsByVehicle[row.id]?.length ?? 0),
-    project: row.isProject ? (progressByVehicle[row.id] ?? null) : null,
-  }))
+  const vehiclesList = rows.map((row) => {
+    const summary = mapVehicleSummary(row, recordsByVehicle[row.id]?.length ?? 0)
+    return {
+      ...summary,
+      project: row.isProject ? (progressByVehicle[row.id] ?? null) : null,
+      nextService: nextServiceDue(summary, recordsByVehicle[row.id] ?? []),
+    }
+  })
   const labels = new Map(
     vehiclesList.map((vehicle) => [
       vehicle.id,

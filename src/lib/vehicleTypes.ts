@@ -1,4 +1,5 @@
 import type { ProjectArea } from '@/db/schema'
+import type { AlertSnoozes, ServiceSchedule, UpcomingService } from '@/lib/maintenanceAlerts'
 
 export type { ProjectArea }
 
@@ -67,8 +68,12 @@ export type VehicleSummary = {
   imageUrl: string | null
   tags: string[]
   maintenanceCount: number
+  serviceSchedule: ServiceSchedule
+  alertSnoozes: AlertSnoozes
   /** Punch-list progress, filled in on the collection list for project cars. */
   project?: ProjectProgress | null
+  /** The next service that isn't due yet, filled in on the collection list. */
+  nextService?: UpcomingService | null
 }
 
 export type ProjectProgress = {

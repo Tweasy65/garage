@@ -35,6 +35,8 @@ export type VehicleSummaryRow = Pick<
   | 'isFavorite'
   | 'imageUrl'
   | 'tags'
+  | 'serviceSchedule'
+  | 'alertSnoozes'
 >
 
 export function mapVehicleSummary(
@@ -54,5 +56,7 @@ export function mapVehicleSummary(
     imageUrl: row.imageUrl,
     tags: row.tags ?? [],
     maintenanceCount,
+    serviceSchedule: row.serviceSchedule ?? {},
+    alertSnoozes: row.alertSnoozes ?? {},
   }
 }

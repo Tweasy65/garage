@@ -15,7 +15,7 @@ Check a task `[x]` and set its status when it ships. Leave epic status `todo` un
 | --- | --- | --- | --- | --- |
 | E1 | Phone navigation | P0 | done | Header hides Collection / Projects / Service below `sm` |
 | E2 | Collection as inventory | P0 | done | Home is a picker, not a searchable garage |
-| E3 | Quieter, honest alerts | P0 | doing | “Missing first log” is treated like a due item |
+| E3 | Quieter, honest alerts | P0 | done | “Missing first log” is treated like a due item |
 | E4 | Reminders outside the browser | P1 | todo | Alerts only recompute on load; no email/push/cron |
 | E5 | Media that scales | P1 | todo | Photos and GLBs live as data URLs in Postgres |
 | E6 | Punch-list depth | P1 | done | `sortOrder` and instructions exist; reorder and markdown do not |
@@ -53,10 +53,10 @@ Check a task `[x]` and set its status when it ships. Leave epic status `todo` un
 See also `docs/maintenance-schedule.md`.
 
 - [x] **E3.T1** · P0 · done — Stop counting “no oil/tires/inspection on record” as an alert badge. Keep a softer empty state on the vehicle service tab / service hub instead.
-- [ ] **E3.T2** · P1 · todo — Per-vehicle interval overrides (classic vs daily driver) instead of one 5k/180-day oil rule for every car.
+- [x] **E3.T2** · P1 · done — Per-vehicle interval overrides (classic vs daily driver) instead of one 5k/180-day oil rule for every car. Schedule section on the car's Service tab; a service can also be turned off per car.
 - [x] **E3.T3** · P1 · done — Recompute alerts when odometer is updated and a mileage due is crossed (hero mileage save already exists).
 - [ ] **E3.T4** · P2 · todo — Deduplicate header alerts vs loader data (`GarageAlertsProvider` refetches `listMaintenanceAlerts` on every route load even when the page already has alerts).
-- [ ] **E3.T5** · P2 · todo — Dismiss / snooze an alert without logging fake service.
+- [x] **E3.T5** · P2 · done — Dismiss / snooze an alert without logging fake service. The "⋯" on a due row snoozes it (2 weeks / 1 month / 3 months) or stops tracking that service on the car; logging the service clears its snooze.
 
 ---
 
@@ -111,7 +111,7 @@ Planned in `src/lib/maintenanceAlerts.ts` and `docs/maintenance-schedule.md`.
 
 - [ ] **E8.T1** · P2 · todo — Split `VehicleForm.tsx` / `VehicleAssetsField.tsx` / `VehicleModelViewer.tsx` only when the next feature has to touch them.
 - [x] **E8.T2** · P2 · done — Sign-in moved to the shared Barton Home auth hub (auth.bartonhome.dev); signed-out visitors are redirected there and back.
-- [ ] **E8.T3** · P2 · todo — Typecheck is `pnpm typecheck`; still no unit tests. Add tests around `computeMaintenanceAlerts` when E3 changes the rules.
+- [x] **E8.T3** · P2 · done — Tests around `computeMaintenanceAlerts` (`src/lib/maintenanceAlerts.test.ts`, `pnpm test`).
 - [ ] **E8.T4** · P2 · todo — Confirm production Google OAuth + Clerk DNS after the keys-out-of-git deploy (`DEPLOY.md`). Not code.
 
 ---

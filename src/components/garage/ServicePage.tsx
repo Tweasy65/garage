@@ -3,6 +3,7 @@ import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { SEVERITY_TONE, sortAlertsByUrgency } from '@/components/garage/MaintenanceAlertRows'
+import ServiceRowMenu from '@/components/garage/ServiceRowMenu'
 import MaintenanceForm from '@/components/garage/MaintenanceForm'
 import MaintenanceList from '@/components/garage/MaintenanceList'
 import Modal from '@/components/garage/Modal'
@@ -178,15 +179,21 @@ export default function ServicePage({
                           </span>
                         </span>
                       </p>
-                      <Link
-                        to="/vehicles/$vehicleId"
-                        params={{ vehicleId: alert.vehicleId }}
-                        search={{ tab: 'service', log: true }}
-                        className="btn btn-sm"
-                        aria-label={`Log ${alert.service} for ${alert.vehicleLabel}`}
-                      >
-                        Log
-                      </Link>
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          to="/vehicles/$vehicleId"
+                          params={{ vehicleId: alert.vehicleId }}
+                          search={{ tab: 'service', log: true }}
+                          className="btn btn-sm"
+                          aria-label={`Log ${alert.service} for ${alert.vehicleLabel}`}
+                        >
+                          Log
+                        </Link>
+                        <ServiceRowMenu
+                          alert={alert}
+                          schedule={vehicles.find((vehicle) => vehicle.id === alert.vehicleId)?.serviceSchedule}
+                        />
+                      </div>
                     </li>
                   ))}
                 </ul>

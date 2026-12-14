@@ -30,6 +30,8 @@ export const ownedVehicleSummaryColumns = {
   isFavorite: vehicles.isFavorite,
   imageUrl: vehicles.imageUrl,
   tags: vehicles.tags,
+  serviceSchedule: vehicles.serviceSchedule,
+  alertSnoozes: vehicles.alertSnoozes,
 } as const
 
 export async function assertVehicleOwner(vehicleId: string, userId: string) {
